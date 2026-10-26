@@ -1,0 +1,1 @@
+-Write as little code as possible -Always ask about big decisions and provide brief overview of the decisions and assumptions you've made
