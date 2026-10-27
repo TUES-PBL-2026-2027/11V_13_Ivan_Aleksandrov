@@ -10,6 +10,8 @@ a { color: #1d4ed8; }
               box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
 .card a.subject { font-weight: 600; text-decoration: none; }
 .card p { margin: 6px 0 0; color: #5b6478; font-size: .9rem; }
+.tag { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 4px;
+       background: #e8edf7; color: #44506a; font-size: .75rem; text-transform: uppercase; }
 .reply { white-space: pre-wrap; }
 label { display: block; margin: 12px 0; font-size: .9rem; color: #44506a; }
 input, textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px;
@@ -18,3 +20,7 @@ fieldset { border: 1px dashed #cdd3df; border-radius: 8px; margin: 14px 0 0; }
 button { background: #1d4ed8; color: #fff; border: 0; border-radius: 6px;
          padding: 9px 20px; font: inherit; cursor: pointer; margin-top: 8px; }
 button:hover { background: #1e40af; }
+dialog { border: 0; border-radius: 10px; padding: 20px; width: 360px;
+         box-shadow: 0 8px 24px rgba(0, 0, 0, .2); }
+dialog::backdrop { background: rgba(20, 26, 40, .4); }
+dialog h2 { margin-top: 0; }

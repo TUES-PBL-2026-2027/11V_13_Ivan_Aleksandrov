@@ -1,0 +1,12 @@
+# Ignore secret files
+.env
+
+# Ignore directory dependencies
+node_modules/
+build/
+__pycache__/
+venv/
+
+# Ignore files matching a specific pattern
+*.log
+*.tmp
