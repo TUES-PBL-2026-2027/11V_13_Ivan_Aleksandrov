@@ -1,4 +1,15 @@
 services:
+  web:
+    build: .
+    env_file: .env
+    restart: unless-stopped
+  caddy:
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+    restart: unless-stopped
   db:
     image: postgres:16
     environment:
@@ -12,4 +23,5 @@ services:
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
 
 volumes:
+  caddy_data:
   pgdata:
