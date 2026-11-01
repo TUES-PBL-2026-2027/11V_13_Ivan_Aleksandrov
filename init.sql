@@ -21,3 +21,24 @@ CREATE TABLE settings (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+
+CREATE TABLE todos (
+    id         SERIAL PRIMARY KEY,
+    user_name  TEXT NOT NULL,
+    message_id TEXT NOT NULL,
+    subject    TEXT,
+    reason     TEXT,
+    rank       INTEGER,
+    status     TEXT NOT NULL DEFAULT 'open',
+    UNIQUE (user_name, message_id)
+);
+
+CREATE TABLE pending_confirmations (
+    id         SERIAL PRIMARY KEY,
+    user_name  TEXT NOT NULL,
+    message_id TEXT NOT NULL,
+    subject    TEXT,
+    kind       TEXT NOT NULL,
+    data       JSONB NOT NULL,
+    UNIQUE (user_name, message_id)
+);

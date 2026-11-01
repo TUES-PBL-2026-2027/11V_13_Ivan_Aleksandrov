@@ -1,5 +1,10 @@
 body { font-family: system-ui, sans-serif; background: #f4f6fa; color: #1d2433;
-       max-width: 760px; margin: 0 auto; padding: 24px; }
+       max-width: 1040px; margin: 0 auto; padding: 24px; }
+.layout { display: grid; grid-template-columns: 1fr 260px; gap: 20px; align-items: start; }
+.layout aside h3 { margin-top: 0; }
+.layout aside .card { padding: 12px 14px; }
+.layout aside .card b { font-size: .9rem; }
+.layout aside .card p { font-size: .8rem; }
 h1 { font-size: 1.5rem; margin: 0 0 4px; }
 h2 { font-size: 1.2rem; margin: 0 0 12px; }
 h3 { color: #44506a; margin: 28px 0 8px; }
@@ -24,3 +29,23 @@ dialog { border: 0; border-radius: 10px; padding: 20px; width: 360px;
          box-shadow: 0 8px 24px rgba(0, 0, 0, .2); }
 dialog::backdrop { background: rgba(20, 26, 40, .4); }
 dialog h2 { margin-top: 0; }
+.todo { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.todo .actions { display: flex; flex-shrink: 0; }
+.todo form { display: inline; margin: 0; padding: 0; background: none; box-shadow: none; }
+.icon { margin: 0 0 0 6px; padding: 6px 12px; font-size: 1rem; }
+.icon.ok { background: #15803d; }
+.icon.ok:hover { background: #166534; }
+.icon.no { background: #b91c1c; }
+.icon.no:hover { background: #991b1b; }
+#main-dialog { width: min(980px, 94vw); }
+.linkbtn { background: none; color: #1d4ed8; padding: 0; margin: 0; font: inherit; font-weight: 600; text-align: left; }
+.linkbtn:hover { background: none; text-decoration: underline; }
+.mail-layout { display: grid; grid-template-columns: 1fr 300px; gap: 20px; }
+.email-body { white-space: pre-wrap; background: #f8fafc; border-radius: 8px; padding: 14px;
+              max-height: 60vh; overflow: auto; font-size: .9rem; }
+.confirm { border-left: 1px solid #e3e7ef; padding-left: 16px; }
+.confirm form { box-shadow: none; padding: 0; margin: 0; }
+.icon.draft { background: #475569; font-size: .8rem; }
+.spinner { width: 28px; height: 28px; margin: 24px auto; border-radius: 50%;
+           border: 3px solid #dbe3f0; border-top-color: #1d4ed8; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

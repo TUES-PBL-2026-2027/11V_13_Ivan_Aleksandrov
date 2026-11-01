@@ -43,13 +43,56 @@ LOAD_TOOL = {
 }
 
 
+RANK_TOOL = {
+    "name": "rank_emails",
+    "description": "Rank unanswered emails according to provided instructions.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "ranking": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "n": {"type": "integer"},
+                        "rank": {"type": "integer"},
+                        "reason": {"type": "string"},
+                    },
+                    "required": ["n", "rank", "reason"],
+                },
+            },
+        },
+        "required": ["ranking"],
+    },
+}
+
+
+def rank_emails(items):
+    """items: list of {"subject", "body"}. Returns [{"n", "rank", "reason"}], n is 1-based."""
+    text = "\n\n".join(
+        f"[{n}] Subject: {m['subject']}\n{m['body'][:1500]}" for n, m in enumerate(items, start=1)
+    )
+    reply = anthropic.Anthropic().messages.create(
+        model=MODEL,
+        max_tokens=2048,
+        tools=[RANK_TOOL],
+        tool_choice={"type": "tool", "name": "rank_emails"},
+        messages=[{
+            "role": "user",
+            "content": "Rank unanswered emails against each other by how urgently the forwarder should reply, unless the email is irrelevant to transport,logistics,business,expenses. Rank 1 is most urgent.Compare them against each other. Give a one-line reason each.\n\n"
+                       + text,
+        }],
+    )
+    return next(b.input for b in reply.content if b.type == "tool_use")["ranking"]
+
+
 def ask(prompt):
     reply = anthropic.Anthropic().messages.create(
         model=MODEL,
-        max_tokens=1024,
+        max_tokens=2048,
         messages=[{"role": "user", "content": prompt}],
     )
-    return reply.content[0].text
+    return "".join(b.text for b in reply.content if b.type == "text")
 
 
 def _run_tool(tool, subject, body, companies, ours):
@@ -79,3 +122,17 @@ def extract_invoice(subject, body, companies, ours):
 
 def extract_load(subject, body, companies, ours):
     return _run_tool(LOAD_TOOL, subject, body, companies, ours)
+
+
+def draft_reply(subject, body, ours):
+    reply = anthropic.Anthropic().messages.create(
+        model=MODEL,
+        max_tokens=2048,
+        messages=[{
+            "role": "user",
+            "content": f"Write a short, polite reply to this email on behalf of {ours or 'our company'}. "
+                       f"Plain text, no subject line, sign off with the company name.\n\n"
+                       f"Subject: {subject}\n\n{body[:3000]}",
+        }],
+    )
+    return "".join(b.text for b in reply.content if b.type == "text")

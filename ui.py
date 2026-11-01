@@ -5,7 +5,7 @@ def page(body):
     return (
         "<!doctype html><html><head><meta charset='utf-8'><title>FreightBrain</title>"
         "<link rel='stylesheet' href='/static/style.css'></head>"
-        f"<body>{body}</body></html>"
+        f"<body>{body}<script src='/static/app.js'></script></body></html>"
     )
 
 
