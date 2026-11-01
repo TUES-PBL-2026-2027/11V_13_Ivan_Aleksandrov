@@ -5,3 +5,4 @@ python-dotenv
 psycopg[binary]
 anthropic
 gunicorn
+flask-limiter

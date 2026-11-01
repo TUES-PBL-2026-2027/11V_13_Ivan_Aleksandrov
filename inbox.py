@@ -2,6 +2,8 @@ from urllib.parse import quote
 
 import requests
 from flask import Blueprint, redirect, request, session, url_for
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 from ai import ask, classify_mail, extract_invoice, extract_load
 from config import GRAPH
@@ -9,6 +11,7 @@ from database import db, known_companies, our_company, set_our_company
 from ui import esc, page
 
 bp = Blueprint("inbox", __name__)
+limiter = Limiter(key_func=lambda: session.get("user") or get_remote_address())
 
 EXTRACTIONS = {}  # mail id -> {"subject", "kind", ...extracted fields} (memory only)
 
@@ -28,14 +31,16 @@ def load_latest_mails(token):
     for m in msgs.get("value", []):
         subject = m.get("subject", "(no subject)")
         body = m["body"]["content"]
-        kind = classify_mail(subject, body, companies, ours)
-        ext = {"subject": subject, "kind": kind}
-        if kind == "invoice":
-            ext.update(extract_invoice(subject, body, companies, ours))
-        elif kind == "load":
-            ext.update(extract_load(subject, body, companies, ours))
-        EXTRACTIONS[m["id"]] = ext
-        mails.append({"id": m["id"], "subject": subject, "preview": body[:200], "kind": kind})
+        if m["id"] not in EXTRACTIONS:  # skip Claude calls for emails already processed
+            kind = classify_mail(subject, body, companies, ours)
+            ext = {"subject": subject, "kind": kind}
+            if kind == "invoice":
+                ext.update(extract_invoice(subject, body, companies, ours))
+            elif kind == "load":
+                ext.update(extract_load(subject, body, companies, ours))
+            EXTRACTIONS[m["id"]] = ext
+        mails.append({"id": m["id"], "subject": subject, "preview": body[:200],
+                      "kind": EXTRACTIONS[m["id"]]["kind"]})
     return mails
 
 
@@ -106,6 +111,7 @@ def company_settings():
 
 
 @bp.route("/prompt", methods=["POST"])
+@limiter.limit("20 per hour")
 def prompt():
     if not session.get("user"):
         return redirect(url_for("inbox.index"))
