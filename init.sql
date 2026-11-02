@@ -1,15 +1,15 @@
-CREATE TABLE companies (
+CREATE TABLE IF NOT EXISTS companies (
     id   SERIAL PRIMARY KEY,
     name TEXT NOT NULL
 );
 
-CREATE TABLE invoices (
+CREATE TABLE IF NOT EXISTS invoices (
     id         SERIAL PRIMARY KEY,
     company_id INTEGER REFERENCES companies(id),
     amount     NUMERIC(12, 2)
 );
 
-CREATE TABLE routes (
+CREATE TABLE IF NOT EXISTS routes (
     id          SERIAL PRIMARY KEY,
     company_id  INTEGER REFERENCES companies(id),
     destination TEXT,
@@ -17,12 +17,12 @@ CREATE TABLE routes (
     "load"      NUMERIC(12, 2)  -- kg
 );
 
-CREATE TABLE settings (
+CREATE TABLE IF NOT EXISTS settings (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
 
-CREATE TABLE todos (
+CREATE TABLE IF NOT EXISTS todos (
     id         SERIAL PRIMARY KEY,
     user_name  TEXT NOT NULL,
     message_id TEXT NOT NULL,
@@ -33,7 +33,7 @@ CREATE TABLE todos (
     UNIQUE (user_name, message_id)
 );
 
-CREATE TABLE pending_confirmations (
+CREATE TABLE IF NOT EXISTS pending_confirmations (
     id         SERIAL PRIMARY KEY,
     user_name  TEXT NOT NULL,
     message_id TEXT NOT NULL,
