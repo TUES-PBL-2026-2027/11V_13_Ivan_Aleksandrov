@@ -1,3 +1,5 @@
+import logging
+import threading
 from datetime import datetime
 
 import requests
@@ -95,3 +97,23 @@ def process(user, token):
 def get_message(token, mail_id):
     headers = {"Authorization": f"Bearer {token}", "Prefer": 'outlook.body-content-type="text"'}
     return requests.get(f"{GRAPH}/me/messages/{mail_id}?$select=subject,body", headers=headers).json()
+
+
+SYNCING = set()  # users whose sync is running in the background (memory only)
+
+
+def start_sync(user, token):
+    """Run process() in a background thread so the page doesn't wait on Claude."""
+    if user in SYNCING:
+        return
+    SYNCING.add(user)
+
+    def run():
+        try:
+            process(user, token)
+        except Exception:
+            logging.exception("sync failed for %s", user)
+        finally:
+            SYNCING.discard(user)
+
+    threading.Thread(target=run, daemon=True).start()

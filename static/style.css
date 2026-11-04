@@ -49,3 +49,9 @@ dialog h2 { margin-top: 0; }
 .spinner { width: 28px; height: 28px; margin: 24px auto; border-radius: 50%;
            border: 3px solid #dbe3f0; border-top-color: #1d4ed8; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+.skeleton .bar { height: 12px; border-radius: 4px; margin: 8px 0; width: 100%;
+                 background: linear-gradient(90deg, #e8edf5, #f5f7fb, #e8edf5); background-size: 200% 100%;
+                 animation: shimmer 1.2s infinite; }
+.skeleton .w60 { width: 60%; }
+@keyframes shimmer { to { background-position: -200% 0; } }

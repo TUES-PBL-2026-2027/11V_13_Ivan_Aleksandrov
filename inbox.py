@@ -8,7 +8,7 @@ from psycopg.types.json import Jsonb
 
 from ai import ask
 from database import db, known_companies, our_company, set_our_company
-from sync import EXTRACTIONS, MAILS, get_message, process
+from sync import EXTRACTIONS, MAILS, SYNCING, get_message, start_sync
 from todos import todo_section
 from tokens import user_token
 from ui import esc, page
@@ -38,8 +38,13 @@ def index():
         )
     if time.time() - LAST_SYNC.get(user, 0) > SYNC_EVERY:
         LAST_SYNC[user] = time.time()
-        process(user, token)
-    cards = "".join(
+        start_sync(user, token)
+    loading = user in SYNCING and not MAILS.get(user)
+    if loading:
+        cards = '<div class="card skeleton"><div class="bar w60"></div><div class="bar"></div></div>' * 4
+        cards += '<p class="muted" data-loading>Loading emails…</p>'
+    else:
+        cards = "".join(
         '<div class="card">'
         f'<button class="linkbtn" data-open="/mail/{quote(m["id"], safe="")}">{esc(m["subject"])}</button>'
         f'<span class="tag">{esc(m["kind"])}</span>'

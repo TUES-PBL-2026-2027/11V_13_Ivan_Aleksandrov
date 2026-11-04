@@ -3,7 +3,7 @@ import uuid
 from flask import Blueprint, redirect, request, session, url_for
 
 from config import AUTHORITY, REDIRECT_URI, SCOPES
-from sync import process
+from sync import start_sync
 from tokens import APPS, msal_app
 
 bp = Blueprint("auth", __name__)
@@ -34,7 +34,7 @@ def authorized():
     claims = result.get("id_token_claims", {})
     session["user"] = claims.get("name") or claims.get("preferred_username")
     APPS[session["user"]] = app
-    process(session["user"], result["access_token"])
+    start_sync(session["user"], result["access_token"])
     return redirect(url_for("inbox.index"))
 
 
@@ -42,5 +42,5 @@ def authorized():
 def logout():
     session.clear()
     return redirect(
-        f"{AUTHORITY}/oauth2/v2.0/logout?post_logout_redirect_uri=http://localhost:8000/"
+        f"{AUTHORITY}/oauth2/v2.0/logout?post_logout_redirect_uri={REDIRECT_URI.rsplit('/', 1)[0]}/"
     )

@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 from flask import Blueprint, redirect, session, url_for
 
 from ai import draft_reply
@@ -12,7 +14,7 @@ bp = Blueprint("todos", __name__)
 def todo_section(user):
     with db() as conn:
         rows = conn.execute(
-            "SELECT id, subject, reason, rank FROM todos "
+            "SELECT id, subject, reason, rank, message_id FROM todos "
             "WHERE user_name = %s AND status = 'open' ORDER BY rank NULLS LAST, id",
             (user,),
         ).fetchall()
@@ -20,13 +22,15 @@ def todo_section(user):
         return '<h3>To do</h3><p class="muted">Nothing needs a reply.</p>'
     items = "".join(
         '<div class="card todo">'
-        f'<div><span class="tag">#{rank}</span><b>{esc(subject)}</b><p>{esc(reason or "")}</p></div>'
+        f'<div><span class="tag">#{rank}</span>'
+        f'<button class="linkbtn" data-open="/mail/{quote(mid, safe="")}">{esc(subject)}</button>'
+        f'<p>{esc(reason or "")}</p></div>'
         '<div class="actions">'
         f'<button class="icon draft" data-open="/todo/{tid}/draft" title="Draft reply">Draft</button>'
         f'<form method="post" action="/todo/{tid}/done"><button class="icon ok" title="Done">&#10003;</button></form>'
         f'<form method="post" action="/todo/{tid}/dismissed"><button class="icon no" title="Dismiss">&#10007;</button></form>'
         '</div></div>'
-        for tid, subject, reason, rank in rows
+        for tid, subject, reason, rank, mid in rows
     )
     return f"<h3>To do</h3>{items}"
 
