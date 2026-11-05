@@ -172,3 +172,31 @@ def analyze_file(name, data):
         messages=[{"role": "user", "content": content}],
     )
     return next(b.input for b in reply.content if b.type == "tool_use")
+
+
+MATCH_TOOL = {
+    "name": "match_reply",
+    "description": "Return the number of the sent email that answers the received email, or null if none does.",
+    "input_schema": {
+        "type": "object",
+        "properties": {"index": {"type": ["integer", "null"]}},
+        "required": ["index"],
+    },
+}
+
+
+def find_reply(subject, body, sent):
+    """sent: list of (subject, body). Returns the 1-based index of the matching sent email, or None."""
+    options = "\n\n".join(f"[{i}] Subject: {s}\n{b[:300]}" for i, (s, b) in enumerate(sent, 1))
+    reply = anthropic.Anthropic().messages.create(
+        model=MODEL,
+        max_tokens=64,
+        tools=[MATCH_TOOL],
+        tool_choice={"type": "tool", "name": "match_reply"},
+        messages=[{
+            "role": "user",
+            "content": f"Received email:\nSubject: {subject}\n{body[:1000]}\n\n"
+                       f"Which of our sent emails below handles this same request? Answer null if none does.\n\n{options}",
+        }],
+    )
+    return next(b.input for b in reply.content if b.type == "tool_use")["index"]

@@ -5,7 +5,7 @@ from datetime import datetime
 
 import requests
 
-from ai import classify_mail, extract_invoice, extract_load, rank_emails
+from ai import classify_mail, extract_invoice, extract_load, find_reply, rank_emails
 from config import GRAPH
 from database import db, known_companies, our_company
 from psycopg.types.json import Jsonb
@@ -66,7 +66,7 @@ def _update_todos(user, unanswered, new_ids):
         for mid, status in rows.items():
             if status == "open" and mid not in current:  # user replied since last run
                 conn.execute(
-                    "UPDATE todos SET status = 'answered' WHERE user_name = %s AND message_id = %s",
+                    "DELETE FROM todos WHERE user_name = %s AND message_id = %s",
                     (user, mid),
                 )
         if not (new_ids & current):  # no new related unanswered mail: no Claude call
@@ -89,6 +89,42 @@ def _update_todos(user, unanswered, new_ids):
             )
 
 
+CHECKED = {}  # (user, todo id) -> sent ids already checked for that todo (memory only)
+
+
+def _norm(subject):
+    s = (subject or "").strip().lower()
+    prefixes = ("re:", "fw:", "fwd:")
+    while s.startswith(prefixes):
+        s = s.split(":", 1)[1].strip()
+    return s
+
+
+def _close_answered_by_sent(user, token, sent):
+    """Delete open todos whose subject matches one of our sent emails that the model confirms answers them."""
+    with db() as conn:
+        open_todos = conn.execute(
+            "SELECT id, message_id, subject FROM todos WHERE user_name = %s AND status = 'open'", (user,)
+        ).fetchall()
+        for tid, mid, subject in open_todos:
+            checked = CHECKED.setdefault((user, tid), set())
+            related = [
+                s for s in sent
+                if _norm(s.get("subject")) == _norm(subject) and s["id"] not in checked
+            ]
+            if not related:  # no new sent email on this subject: no API call
+                continue
+            checked.update(s["id"] for s in related)
+            original = get_message(token, mid)
+            index = find_reply(
+                subject,
+                original["body"]["content"],
+                [(s.get("subject") or "", s["body"]["content"]) for s in related],
+            )
+            if index:
+                conn.execute("DELETE FROM todos WHERE id = %s", (tid,))
+
+
 def process(user, token):
     """Extract new inbox emails, then update the user's todos. Runs at sign-in and when new mail is detected."""
     inbox = _graph(
@@ -98,7 +134,7 @@ def process(user, token):
     )
     companies = known_companies()
     ours = our_company()
-    sent = _graph(token, "/me/mailFolders/sentitems/messages?$top=100&$select=conversationId,sentDateTime,body")
+    sent = _graph(token, "/me/mailFolders/sentitems/messages?$top=100&$select=id,subject,conversationId,sentDateTime,body")
     replies = {}
     for s in sorted(sent, key=lambda s: s["sentDateTime"]):
         replies.setdefault(s["conversationId"], []).append(s)
@@ -130,6 +166,7 @@ def process(user, token):
 
     related = [m for m in inbox if EXTRACTIONS[m["id"]]["kind"] != "unrelated"]
     _update_todos(user, _unanswered(sent, related), set(new))
+    _close_answered_by_sent(user, token, sent)
     MAILS[user] = [
         {"id": m["id"], "subject": EXTRACTIONS[m["id"]]["subject"], "preview": m["body"]["content"][:200],
          "kind": EXTRACTIONS[m["id"]]["kind"]}
@@ -139,7 +176,7 @@ def process(user, token):
 
 def get_message(token, mail_id):
     headers = {"Authorization": f"Bearer {token}", "Prefer": 'outlook.body-content-type="text"'}
-    return requests.get(f"{GRAPH}/me/messages/{mail_id}?$select=subject,body,conversationId", headers=headers).json()
+    return requests.get(f"{GRAPH}/me/messages/{mail_id}?$select=subject,body,conversationId,receivedDateTime", headers=headers).json()
 
 
 SYNCING = set()  # users whose sync is running in the background (memory only)
