@@ -42,3 +42,18 @@ CREATE TABLE IF NOT EXISTS pending_confirmations (
     data       JSONB NOT NULL,
     UNIQUE (user_name, message_id)
 );
+
+CREATE TABLE IF NOT EXISTS files (
+    id        TEXT PRIMARY KEY,
+    user_name TEXT NOT NULL,
+    source    TEXT,
+    type      TEXT,
+    summary   TEXT
+);
+
+CREATE TABLE IF NOT EXISTS emails (
+    id           TEXT PRIMARY KEY,
+    user_name    TEXT NOT NULL,
+    content_hash TEXT NOT NULL,
+    data         JSONB NOT NULL
+);

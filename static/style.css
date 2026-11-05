@@ -55,3 +55,14 @@ dialog h2 { margin-top: 0; }
                  animation: shimmer 1.2s infinite; }
 .skeleton .w60 { width: 60%; }
 @keyframes shimmer { to { background-position: -200% 0; } }
+
+.file { position: relative; }
+.file .tip { display: none; position: absolute; left: 0; top: 100%; z-index: 5; width: 380px;
+             background: #1d2433; color: #fff; padding: 10px 12px; border-radius: 8px;
+             font-size: .8rem; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); word-break: break-all; }
+.file .tip p { margin: 4px 0; color: #fff; }
+.file:hover .tip { display: block; }
+.reply-box { margin-top: 12px; }
+.reply-box .email-body { border-left: 3px solid #1d4ed8; }
+.reply-box { margin-top: 12px; }
+.reply-box .email-body { border-left: 3px solid #1d4ed8; }

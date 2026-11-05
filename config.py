@@ -11,5 +11,5 @@ SECRET_KEY = os.environ.get("SECRET_KEY")
 AUTHORITY = f"https://login.microsoftonline.com/{TENANT_ID}"
 # REDIRECT_URI = "https://app.interfreight.cloud/getAToken"
 REDIRECT_URI = os.environ.get("REDIRECT_URI", "http://localhost:5000/getAToken")
-SCOPES = ["User.Read", "Mail.Read"]
+SCOPES = ["User.Read", "Mail.Read", "Files.Read.All"]
 GRAPH = "https://graph.microsoft.com/v1.0"

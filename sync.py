@@ -1,3 +1,4 @@
+import hashlib
 import logging
 import threading
 from datetime import datetime
@@ -7,9 +8,10 @@ import requests
 from ai import classify_mail, extract_invoice, extract_load, rank_emails
 from config import GRAPH
 from database import db, known_companies, our_company
+from psycopg.types.json import Jsonb
 
 INBOX_SIZE = 10
-EXTRACTIONS = {}  # mail id -> {"subject", "kind", ...extracted fields} (memory only)
+EXTRACTIONS = {}  # mail id -> {"subject", "kind", ...extracted fields} (mirror of the emails table)
 MAILS = {}  # user -> latest inbox list shown on the page (memory only)
 
 
@@ -18,10 +20,33 @@ def _graph(token, path):
     return requests.get(f"{GRAPH}{path}", headers=headers).json().get("value", [])
 
 
-def _unanswered(token, inbox):
+def _with_replies(body, replies):
+    """Append our replies to the email text, so they are analysed and hashed with it."""
+    return body + "".join(
+        f"\n\n--- Our reply sent {r['sentDateTime']} ---\n{r['body']['content'][:2000]}" for r in replies
+    )
+
+
+def get_replies(token, conv):
+    """Our replies in one conversation, oldest first, for showing in the mail view."""
+    if not conv:
+        return []
+    headers = {"Authorization": f"Bearer {token}", "Prefer": 'outlook.body-content-type="text"'}
+    res = requests.get(
+        f"{GRAPH}/me/mailFolders/sentitems/messages",
+        params={"$filter": f"conversationId eq '{conv}'", "$select": "subject,body,sentDateTime"},
+        headers=headers,
+    )
+    if res.status_code != 200:
+        logging.warning("Reply lookup failed: %s %s", res.status_code, res.text[:300])
+        return []
+    return sorted(res.json().get("value", []), key=lambda r: r["sentDateTime"])
+
+
+def _unanswered(sent, inbox):
     """Inbox emails with no later reply from the user in their conversation."""
     latest_reply = {}
-    for s in _graph(token, "/me/mailFolders/sentitems/messages?$top=100&$select=conversationId,sentDateTime"):
+    for s in sent:
         sent_at = datetime.fromisoformat(s["sentDateTime"])
         conv = s["conversationId"]
         latest_reply[conv] = max(sent_at, latest_reply.get(conv, sent_at))
@@ -73,20 +98,38 @@ def process(user, token):
     )
     companies = known_companies()
     ours = our_company()
-    new = [m for m in inbox if m["id"] not in EXTRACTIONS]
-    for m in new:
-        subject = m.get("subject") or "(no subject)"
-        body = m["body"]["content"]
-        kind = classify_mail(subject, body, companies, ours)
-        ext = {"subject": subject, "kind": kind}
-        if kind == "invoice":
-            ext.update(extract_invoice(subject, body, companies, ours))
-        elif kind == "load":
-            ext.update(extract_load(subject, body, companies, ours))
-        EXTRACTIONS[m["id"]] = ext
+    sent = _graph(token, "/me/mailFolders/sentitems/messages?$top=100&$select=conversationId,sentDateTime,body")
+    replies = {}
+    for s in sorted(sent, key=lambda s: s["sentDateTime"]):
+        replies.setdefault(s["conversationId"], []).append(s)
+    new = []  # ids analysed this run: new mail, or mail whose subject/body/replies changed
+    with db() as conn:
+        for m in inbox:
+            subject = m.get("subject") or "(no subject)"
+            body = _with_replies(m["body"]["content"], replies.get(m["conversationId"], []))
+            digest = hashlib.sha256(f"{subject}\n{body}".encode()).hexdigest()
+            row = conn.execute(
+                "SELECT content_hash, data FROM emails WHERE id = %s", (m["id"],)
+            ).fetchone()
+            if row and row[0] == digest:  # unchanged: reuse the stored classification, no Claude call
+                EXTRACTIONS[m["id"]] = row[1]
+                continue
+            kind = classify_mail(subject, body, companies, ours)
+            ext = {"subject": subject, "kind": kind}
+            if kind == "invoice":
+                ext.update(extract_invoice(subject, body, companies, ours))
+            elif kind == "load":
+                ext.update(extract_load(subject, body, companies, ours))
+            conn.execute(
+                "INSERT INTO emails (id, user_name, content_hash, data) VALUES (%s, %s, %s, %s) "
+                "ON CONFLICT (id) DO UPDATE SET content_hash = EXCLUDED.content_hash, data = EXCLUDED.data",
+                (m["id"], user, digest, Jsonb(ext)),
+            )
+            EXTRACTIONS[m["id"]] = ext
+            new.append(m["id"])
 
     related = [m for m in inbox if EXTRACTIONS[m["id"]]["kind"] != "unrelated"]
-    _update_todos(user, _unanswered(token, related), {m["id"] for m in new})
+    _update_todos(user, _unanswered(sent, related), set(new))
     MAILS[user] = [
         {"id": m["id"], "subject": EXTRACTIONS[m["id"]]["subject"], "preview": m["body"]["content"][:200],
          "kind": EXTRACTIONS[m["id"]]["kind"]}
@@ -96,7 +139,7 @@ def process(user, token):
 
 def get_message(token, mail_id):
     headers = {"Authorization": f"Bearer {token}", "Prefer": 'outlook.body-content-type="text"'}
-    return requests.get(f"{GRAPH}/me/messages/{mail_id}?$select=subject,body", headers=headers).json()
+    return requests.get(f"{GRAPH}/me/messages/{mail_id}?$select=subject,body,conversationId", headers=headers).json()
 
 
 SYNCING = set()  # users whose sync is running in the background (memory only)

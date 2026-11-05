@@ -8,7 +8,7 @@ from psycopg.types.json import Jsonb
 
 from ai import ask
 from database import db, known_companies, our_company, set_our_company
-from sync import EXTRACTIONS, MAILS, SYNCING, get_message, start_sync
+from sync import EXTRACTIONS, MAILS, SYNCING, get_message, get_replies, start_sync
 from todos import todo_section
 from tokens import user_token
 from ui import esc, page
@@ -66,7 +66,8 @@ def index():
     )
     return page(
         '<div class="topbar"><h1>Hello, ' + esc(user) + '</h1>'
-        f'<span><button class="linkbtn" data-open="/pending">Pending ({pending})</button> '
+        f'<span><button class="linkbtn" data-open="/files">Files</button> '
+        f'<button class="linkbtn" data-open="/pending">Pending ({pending})</button> '
         '<a href="/logout">Sign out</a></span></div>'
         f'<p class="muted">Our company: {esc(ours or "not set")} '
         f'<button type="button" onclick="{open_company}">Change</button></p>'
@@ -125,6 +126,11 @@ def mail(mail_id):
     if not token:
         return '<p class="muted">Sign in again to read this email.</p>'
     msg = get_message(token, mail_id)
+    replies = "".join(
+        f'<div class="reply-box"><p class="muted">Our reply, {esc(r["sentDateTime"])}</p>'
+        f'<div class="email-body">{esc(r["body"]["content"])}</div></div>'
+        for r in get_replies(token, msg.get("conversationId"))
+    )
     vals = dict(EXTRACTIONS.get(mail_id, {}))
     with db() as conn:
         row = conn.execute(
@@ -136,7 +142,7 @@ def mail(mail_id):
     return (
         '<div class="mail-layout">'
         f'<article><h2>{esc(msg.get("subject"))}</h2>'
-        f'<div class="email-body">{esc(msg["body"]["content"])}</div></article>'
+        f'<div class="email-body">{esc(msg["body"]["content"])}</div>{replies}</article>'
         f'<aside class="confirm">{confirm_block(mail_id, vals)}</aside>'
         '</div>'
         '<p><button type="button" data-close>Close</button></p>'

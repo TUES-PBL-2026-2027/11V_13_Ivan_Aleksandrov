@@ -1,3 +1,4 @@
+import base64
 import anthropic
 
 MODEL = "claude-haiku-5-5"
@@ -136,3 +137,38 @@ def draft_reply(subject, body, ours):
         }],
     )
     return "".join(b.text for b in reply.content if b.type == "text")
+
+
+FILE_TOOL = {
+    "name": "record_file",
+    "description": "Classify the OneDrive file (invoice, load, contract, report, other) and summarise it in 1-2 sentences.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "type": {"type": "string"},
+            "summary": {"type": "string"},
+        },
+        "required": ["type", "summary"],
+    },
+}
+
+
+def analyze_file(name, data):
+    """data: raw bytes for PDF/text files, or None to analyse from the file name only."""
+    content = []
+    if data and name.lower().endswith(".pdf"):
+        content.append({"type": "document", "source": {
+            "type": "base64", "media_type": "application/pdf",
+            "data": base64.b64encode(data).decode(),
+        }})
+    elif data:
+        content.append({"type": "text", "text": data.decode("utf-8", "replace")[:20000]})
+    content.append({"type": "text", "text": f"File name: {name}"})
+    reply = anthropic.Anthropic().messages.create(
+        model=MODEL,
+        max_tokens=512,
+        tools=[FILE_TOOL],
+        tool_choice={"type": "tool", "name": "record_file"},
+        messages=[{"role": "user", "content": content}],
+    )
+    return next(b.input for b in reply.content if b.type == "tool_use")

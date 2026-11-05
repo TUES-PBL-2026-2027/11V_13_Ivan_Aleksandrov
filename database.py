@@ -25,3 +25,18 @@ def set_our_company(name):
             "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
             (name,),
         )
+
+
+def get_setting(key):
+    with db() as conn:
+        row = conn.execute("SELECT value FROM settings WHERE key = %s", (key,)).fetchone()
+    return row[0] if row else None
+
+
+def set_setting(key, value):
+    with db() as conn:
+        conn.execute(
+            "INSERT INTO settings (key, value) VALUES (%s, %s) "
+            "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+            (key, value),
+        )
