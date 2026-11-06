@@ -20,14 +20,14 @@ def index():
     user = session.get("user")
     if not user:
         return page(
-            '<div class="card"><h1>FreightBrain</h1>'
+            '<div class="card"><h1>Intermond</h1>'
             '<p><a href="/login">Sign in with Microsoft</a></p></div>'
         )
     token = user_token(user)
     if not token:  # server restarted: the browser session is still here but the token and mail are gone
         session.clear()
         return page(
-            '<div class="card"><h1>FreightBrain</h1>'
+            '<div class="card"><h1>Intermond</h1>'
             '<p class="muted">The server restarted. Please sign in again.</p>'
             '<p><a href="/login">Sign in with Microsoft</a></p></div>'
         )
