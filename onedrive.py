@@ -1,6 +1,5 @@
 import logging
 import threading
-import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import unquote, urlparse
 
@@ -10,7 +9,7 @@ from flask import Blueprint, session
 from ai import analyze_file
 from config import GRAPH
 from database import db, get_setting, set_setting
-from tokens import APPS, user_token
+from tokens import user_token
 from ui import esc
 
 bp = Blueprint("files", __name__)
@@ -93,24 +92,6 @@ def sync_files(user, token):
                 "type = EXCLUDED.type, summary = EXCLUDED.summary",
                 (item["id"], user, item.get("webUrl"), kind, summary),
             )
-
-
-def _loop():
-    while True:
-        for user in list(APPS):
-            token = user_token(user)
-            if not token:
-                continue
-            try:
-                with SYNC_LOCK:
-                    sync_files(user, token)
-            except Exception:
-                logging.exception("OneDrive sync failed for %s", user)
-        time.sleep(INTERVAL)
-
-
-def start_scheduler():
-    threading.Thread(target=_loop, daemon=True).start()
 
 
 def _name(source):

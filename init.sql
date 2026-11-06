@@ -57,3 +57,10 @@ CREATE TABLE IF NOT EXISTS emails (
     content_hash TEXT NOT NULL,
     data         JSONB NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+    id         TEXT PRIMARY KEY,
+    user_name  TEXT NOT NULL,
+    resource   TEXT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL
+);

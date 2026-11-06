@@ -1,2 +1,3 @@
--Write as little code as possible -Always ask about big decisions and provide brief overview of the decisions and assumptions you've made
--slowly accumulate and update priority list of future todos which will be good to implement in todo.txt
+-Write as little code as possible
+-Always ask about big decisions and provide brief overview of the decisions and assumptions you've made
+-slowly accumulate list of future todos which will be good to implement in todo.txt

@@ -28,8 +28,6 @@ dlg.addEventListener('close', () => {
   dlgBody.innerHTML = '';
 });
 
-// Refresh every 15 minutes, but not while a dialog is open (that would lose unsaved input).
-setInterval(() => { if (!dlg.open) location.reload(); }, 15 * 60 * 1000);
 
 // While emails are still loading in the background, poll until they appear.
 if (document.querySelector('[data-loading]')) setTimeout(() => location.reload(), 2000);

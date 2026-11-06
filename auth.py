@@ -5,6 +5,7 @@ from flask import Blueprint, redirect, request, session, url_for
 from config import AUTHORITY, REDIRECT_URI, SCOPES
 from sync import start_sync
 from tokens import APPS, msal_app
+from webhooks import on_sign_in
 
 bp = Blueprint("auth", __name__)
 
@@ -34,6 +35,7 @@ def authorized():
     claims = result.get("id_token_claims", {})
     session["user"] = claims.get("name") or claims.get("preferred_username")
     APPS[session["user"]] = app
+    on_sign_in(session["user"], result["access_token"])
     start_sync(session["user"], result["access_token"])
     return redirect(url_for("inbox.index"))
 

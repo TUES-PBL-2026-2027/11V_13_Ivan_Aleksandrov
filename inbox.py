@@ -1,4 +1,3 @@
-import time
 from urllib.parse import quote
 
 from flask import Blueprint, redirect, request, session, url_for
@@ -8,17 +7,13 @@ from psycopg.types.json import Jsonb
 
 from ai import ask
 from database import db, known_companies, our_company, set_our_company
-from sync import EXTRACTIONS, MAILS, SYNCING, get_message, get_replies, start_sync
+from sync import EXTRACTIONS, MAILS, SYNCING, get_message, get_replies
 from todos import todo_section
 from tokens import user_token
 from ui import esc, page
 
 bp = Blueprint("inbox", __name__)
 limiter = Limiter(key_func=lambda: session.get("user") or get_remote_address())
-
-SYNC_EVERY = 15 * 60
-LAST_SYNC = {}  # user -> time of last sync (memory only)
-
 
 @bp.route("/")
 def index():
@@ -36,9 +31,6 @@ def index():
             '<p class="muted">The server restarted. Please sign in again.</p>'
             '<p><a href="/login">Sign in with Microsoft</a></p></div>'
         )
-    if time.time() - LAST_SYNC.get(user, 0) > SYNC_EVERY:
-        LAST_SYNC[user] = time.time()
-        start_sync(user, token)
     loading = user in SYNCING and not MAILS.get(user)
     if loading:
         cards = '<div class="card skeleton"><div class="bar w60"></div><div class="bar"></div></div>' * 4
