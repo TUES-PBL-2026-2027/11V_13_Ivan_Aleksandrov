@@ -1,1 +1,5 @@
 Save analysis data per email to db
+Cap first-run OneDrive analysis (e.g. newest N files per run, queue the rest)
+Save OneDrive delta link only after a full successful sync (or per item), so a crash doesn't skip files
+Run OneDrive analysis with limited concurrency and a per-user/daily spend cap
+Retry "Not read" OneDrive files on later runs (delta never returns unchanged files)

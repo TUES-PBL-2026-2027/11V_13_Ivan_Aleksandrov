@@ -61,7 +61,6 @@ def _analyse(item, token):
 
 
 def sync_files(user, token):
-    first_run = get_setting(f"onedrive_delta:{user}") is None
     files = _changed_files(user, token)
     cutoff = datetime.now(timezone.utc) - timedelta(days=BASELINE_DAYS)
     with db() as conn:
@@ -75,16 +74,8 @@ def sync_files(user, token):
             modified = item.get("lastModifiedDateTime")
             recent = modified is None or datetime.fromisoformat(modified) >= cutoff
             prior = known.get(item["id"])
-            retry = prior is None or prior.startswith("Not read")  # unread files get another attempt
-            if item["id"] in known and (not retry or not recent):
-                continue  # already analysed, or an old baseline file
-            if item["id"] not in known and first_run and not recent:
-                conn.execute(
-                    "INSERT INTO files (id, user_name, source, type, summary) VALUES (%s, %s, %s, NULL, NULL) "
-                    "ON CONFLICT (id) DO NOTHING",
-                    (item["id"], user, item.get("webUrl")),
-                )
-                continue
+            if not recent or (prior is not None and not prior.startswith("Not read")):
+                continue  # old files are never analysed; already analysed files are kept
             kind, summary = _analyse(item, token)
             conn.execute(
                 "INSERT INTO files (id, user_name, source, type, summary) VALUES (%s, %s, %s, %s, %s) "
