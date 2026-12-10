@@ -1,0 +1,6 @@
+<h2>{{ title }}</h2>
+<p class="muted">{{ path }}</p>
+<table class="data">
+  <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>

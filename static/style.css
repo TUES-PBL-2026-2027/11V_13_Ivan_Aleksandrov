@@ -64,5 +64,26 @@ dialog h2 { margin-top: 0; }
 .file:hover .tip { display: block; }
 .reply-box { margin-top: 12px; }
 .reply-box .email-body { border-left: 3px solid #1d4ed8; }
-.reply-box { margin-top: 12px; }
-.reply-box .email-body { border-left: 3px solid #1d4ed8; }
+
+.tabs { display: inline-flex; gap: 4px; margin-right: 8px; }
+.tab { color: #44506a; text-decoration: none; padding: 4px 10px; border-radius: 6px; }
+.tab.active { background: #e8edf7; font-weight: 600; }
+.zeron-layout { display: grid; grid-template-columns: 240px 1fr; gap: 20px; align-items: start; }
+.tree { background: #fff; border-radius: 10px; padding: 12px; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.tree input { margin: 0 0 8px; padding: 6px 8px; }
+.tree summary { cursor: pointer; font-weight: 600; font-size: .9rem; padding: 3px 0; }
+.tree details details { margin-left: 10px; }
+.tree ul { list-style: none; margin: 2px 0 6px 12px; padding: 0; }
+.tree .leaf { color: #1d2433; font-size: .85rem; padding: 3px 6px; width: 100%; border-radius: 4px; }
+.tree .leaf:hover { background: #e8edf7; text-decoration: none; }
+.tree .leaf.selected { background: #1d4ed8; color: #fff; }
+table.data { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden;
+             box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+table.data th, table.data td { padding: 8px 12px; text-align: left; font-size: .9rem; border-bottom: 1px solid #e3e7ef; }
+table.data th { background: #e8edf7; color: #44506a; }
+.chat { position: fixed; top: 0; right: 0; bottom: 0; width: 340px; box-sizing: border-box; overflow: auto;
+        background: #fff; padding: 16px; box-shadow: -4px 0 16px rgba(0, 0, 0, .12);
+        transform: translateX(100%); transition: transform .2s; z-index: 10; }
+.chat.open { transform: none; }
+.chat form { box-shadow: none; padding: 0; margin: 8px 0 0; }
+.chat .card { margin: 8px 0; }

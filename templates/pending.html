@@ -1,0 +1,10 @@
+<h2>Pending confirmation</h2>
+{% for mid, subject, kind in rows %}
+<div class="card todo">
+  <div><b>{{ subject or "(no subject)" }}</b><span class="tag">{{ kind }}</span></div>
+  <button class="icon ok" data-open="{{ url_for('inbox.mail', mail_id=mid) }}">Confirm</button>
+</div>
+{% else %}
+<p class="muted">Nothing waiting for confirmation.</p>
+{% endfor %}
+<p><button type="button" data-close>Close</button></p>

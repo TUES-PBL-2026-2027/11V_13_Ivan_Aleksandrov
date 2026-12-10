@@ -11,10 +11,40 @@ async function openFragment(url) {
   }
 }
 
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
   const open = e.target.closest('[data-open]');
   if (open) return openFragment(open.dataset.open);
   if (e.target.closest('[data-close]')) dlg.close();
+  if (e.target.closest('#chat-toggle')) return document.getElementById('chat').classList.toggle('open');
+  const leaf = e.target.closest('.leaf');
+  if (leaf) {
+    document.querySelectorAll('.leaf.selected').forEach((b) => b.classList.remove('selected'));
+    leaf.classList.add('selected');
+    const view = document.getElementById('zeron-view');
+    view.innerHTML = await (await fetch(`/zeron/node?path=${encodeURIComponent(leaf.dataset.node)}`)).text();
+  }
+});
+
+document.getElementById('tree-search')?.addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll('.leaf').forEach((b) => { b.closest('li').hidden = !!q && !b.dataset.text.includes(q); });
+  document.querySelectorAll('[data-group]').forEach((g) => { g.hidden = !!q && !g.querySelector('li:not([hidden])'); });
+});
+
+document.querySelector('[data-chat]')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const log = document.getElementById('chat-log');
+  const text = form.prompt.value.trim();
+  if (!text) return;
+  log.insertAdjacentHTML('beforeend', '<div class="card"><b>You</b><pre class="reply"></pre></div>');
+  log.lastElementChild.querySelector('pre').textContent = text;
+  form.prompt.value = '';
+  log.insertAdjacentHTML('beforeend', '<div class="muted">Thinking…</div>');
+  const res = await fetch('/prompt', { method: 'POST', body: new FormData(form) });
+  log.lastElementChild.remove();
+  log.insertAdjacentHTML('beforeend', await res.text());
+  log.lastElementChild.scrollIntoView();
 });
 
 // A confirmation form that is submitted is saved; one that is closed without OK goes to Pending.

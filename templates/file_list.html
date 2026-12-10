@@ -1,0 +1,14 @@
+{% for fid, name, source, kind, summary in files %}
+<div class="card file">
+  <a href="{{ source }}" target="_blank">{{ name }}</a>
+  <span class="tag">{{ kind or "not analysed" }}</span>
+  <div class="tip">
+    <p><b>id</b> {{ fid }}</p>
+    <p><b>source</b> {{ source }}</p>
+    <p><b>type</b> {{ kind }}</p>
+    <p><b>summary</b> {{ summary }}</p>
+  </div>
+</div>
+{% else %}
+<p class="muted">No files loaded yet.</p>
+{% endfor %}

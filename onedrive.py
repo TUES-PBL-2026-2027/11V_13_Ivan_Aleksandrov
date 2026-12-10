@@ -4,13 +4,13 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import unquote, urlparse
 
 import requests
-from flask import Blueprint, session
+from flask import Blueprint, render_template, session
 
 from ai import analyze_file
 from config import GRAPH
 from database import db, get_setting, set_setting
+from shell import login_required
 from tokens import user_token
-from ui import esc
 
 bp = Blueprint("files", __name__)
 SYNC_LOCK = threading.Lock()  # one sync at a time: scheduler and "Sync now" share it
@@ -89,33 +89,18 @@ def _name(source):
     return unquote(urlparse(source or "").path.rsplit("/", 1)[-1]) or "(unnamed)"
 
 
-@bp.route("/files")
-def files_list():
-    user = session.get("user")
+def file_rows(user):
     with db() as conn:
         rows = conn.execute(
             "SELECT id, source, type, summary FROM files WHERE user_name = %s ORDER BY source", (user,)
         ).fetchall()
-    if not rows:
-        body = '<p class="muted">No files loaded yet.</p>'
-    else:
-        body = "".join(
-            '<div class="card file">'
-            f'<a href="{esc(source)}" target="_blank">{esc(_name(source))}</a>'
-            f'<span class="tag">{esc(kind or "not analysed")}</span>'
-            '<div class="tip">'
-            f'<p><b>id</b> {esc(fid)}</p>'
-            f'<p><b>source</b> {esc(source)}</p>'
-            f'<p><b>type</b> {esc(kind)}</p>'
-            f'<p><b>summary</b> {esc(summary)}</p>'
-            '</div></div>'
-            for fid, source, kind, summary in rows
-        )
-    return (
-        '<h2>Loaded files</h2>'
-        '<p><button type="button" data-open="/files/sync">Sync now</button></p>'
-        f'{body}<p><button type="button" data-close>Close</button></p>'
-    )
+    return [(fid, _name(source), source, kind, summary) for fid, source, kind, summary in rows]
+
+
+@bp.route("/files")
+@login_required
+def tab():
+    return render_template("files.html", files=file_rows(session["user"]))
 
 
 @bp.route("/files/sync")
@@ -123,11 +108,11 @@ def files_sync():
     user = session.get("user")
     token = user_token(user) if user else None
     if not token:
-        return '<p class="muted">Sign in again to sync files.</p>'
+        return render_template("message.html", text="Sign in again to sync files.")
     try:
         with SYNC_LOCK:
             sync_files(user, token)
     except Exception:
         logging.exception("Manual OneDrive sync failed for %s", user)
-        return '<p class="muted">Sync failed. Check the server log.</p>'
-    return files_list()
+        return render_template("message.html", text="Sync failed. Check the server log.")
+    return render_template("files_synced.html", files=file_rows(user))

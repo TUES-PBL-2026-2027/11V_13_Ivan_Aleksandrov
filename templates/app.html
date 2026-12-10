@@ -1,0 +1,36 @@
+{% extends "layout.html" %}
+{% block body %}
+{% set ours = our_company() %}
+<div class="topbar">
+  <h1>Hello, {{ session.user }}</h1>
+  <span>
+    <nav class="tabs">
+      {% for endpoint, label in [("zeron.tab", "Zeron"), ("inbox.index", "Mail"), ("files.tab", "Files")] %}
+      <a class="tab{{ ' active' if request.endpoint == endpoint }}" href="{{ url_for(endpoint) }}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <button type="button" id="chat-toggle">AI chat</button>
+    <button class="linkbtn" data-open="/pending">Pending ({{ pending_count() }})</button>
+    <a href="/logout">Sign out</a>
+  </span>
+</div>
+<p class="muted">Our company: {{ ours or "not set" }}
+  <button type="button" onclick="document.getElementById('company-dialog').showModal()">Change</button></p>
+
+{% block content %}{% endblock %}
+
+<aside id="chat" class="chat">
+  <h3>AI chat</h3>
+  <div id="chat-log"></div>
+  <form method="post" action="/prompt" data-chat><textarea name="prompt" rows="4"></textarea><button>Send</button></form>
+</aside>
+<dialog id="main-dialog"><div id="dialog-body"></div></dialog>
+<dialog id="company-dialog">
+  <form method="post" action="/settings/company">
+    <h2>Our company name</h2>
+    <label>Name<input name="name" value="{{ ours or '' }}" required></label>
+    <button>Save</button>
+  </form>
+</dialog>
+{% if not ours %}<script>document.getElementById('company-dialog').showModal()</script>{% endif %}
+{% endblock %}

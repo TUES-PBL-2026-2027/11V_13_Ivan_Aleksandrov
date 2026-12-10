@@ -1,0 +1,25 @@
+{% extends "app.html" %}
+
+{% macro branch(children, prefix="") %}
+  {% if children is mapping %}
+    {% for label, sub in children.items() %}
+    <details open data-group><summary>{{ label }}</summary>{{ branch(sub, prefix ~ "/" ~ label if prefix else label) }}</details>
+    {% endfor %}
+  {% else %}
+    <ul>
+      {% for name in children %}
+      <li><button type="button" class="linkbtn leaf" data-node="{{ prefix }}/{{ name }}" data-text="{{ name|lower }}">{{ name }}</button></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="zeron-layout">
+  <nav class="tree">
+    <input type="search" id="tree-search" placeholder="Search">
+    <details open data-group><summary>Zeron</summary>{{ branch(tree) }}</details>
+  </nav>
+  <section id="zeron-view"><p class="muted">Select an item on the left.</p></section>
+</div>
+{% endblock %}
