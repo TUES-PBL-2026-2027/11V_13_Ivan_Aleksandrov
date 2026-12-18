@@ -1,0 +1,6 @@
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::div.topbar})}">
+<div class="topbar">
+  <h1 th:text="|Hello, ${userName}|">Hello</h1>
+  <form method="post" th:action="@{/logout}"><button class="linkbtn">Sign out</button></form>
+</div>
+</html>
