@@ -48,9 +48,10 @@ document.querySelector('[data-chat]')?.addEventListener('submit', async (e) => {
 });
 
 // A confirmation form that is submitted is saved; one that is closed without OK goes to Pending.
-dlgBody.addEventListener('submit', (e) => { e.target.dataset.submitted = '1'; });
+// The dialog exists only on pages inside the app frame, not on the login page.
+dlgBody?.addEventListener('submit', (e) => { e.target.dataset.submitted = '1'; });
 
-dlg.addEventListener('close', () => {
+dlg?.addEventListener('close', () => {
   const form = dlgBody.querySelector('form[data-confirm]');
   if (form && !form.dataset.submitted) {
     fetch(`/pending/${encodeURIComponent(form.dataset.mail)}`, { method: 'POST', body: new FormData(form) });
