@@ -1,0 +1,55 @@
+package com.intermond.domain;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+/** A OneDrive file with the type and summary the model gave it. */
+@Entity
+@Table(name = "files")
+public class DriveFile {
+
+    @Id
+    private String id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    private User user;
+
+    private String source;
+
+    private String type;
+
+    private String summary;
+
+    protected DriveFile() {
+    }
+
+    public DriveFile(String id, User user, String source) {
+        this.id = id;
+        this.user = user;
+        this.source = source;
+    }
+
+    public void analysed(String type, String summary) {
+        this.type = type;
+        this.summary = summary;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public String getSource() {
+        return source;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public String getSummary() {
+        return summary;
+    }
+}
