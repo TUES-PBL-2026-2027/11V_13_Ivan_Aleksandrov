@@ -1,0 +1,19 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main, java-rewrite]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      # Repository tests start Postgres with Testcontainers, using the runner's Docker.
+      - run: ./mvnw -B verify

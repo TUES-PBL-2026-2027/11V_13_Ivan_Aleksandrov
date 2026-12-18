@@ -1,0 +1,270 @@
+INTERMOND: JAVA REWRITE + CLOUD PLAN
+=====================================
+Goal: rewrite the Flask prototype in Java (OOP, layered) so one codebase scores
+on both rubrics:
+  (A) TUES Software Development small project (architecture, principles, patterns,
+      clean code, tests, git/docs, defence)
+  (B) VOT: Docker + Kubernetes + CI/CD (an integrated project with DB/OOP/RS)
+and so it also delivers the DB design in docs/intermond-database.pdf and the OOP
+design in docs/intermond-project.pdf (section 8).
+
+Scope rule (CLAUDE.md "as little code as possible"): port the existing features
+1:1. No new product features. Anything new goes to todos.txt.
+
+
+0. DECISIONS (confirmed 2026-12-18)
+-----------------------------------
+D1 Stack: Spring Boot 4.2 + Maven (wrapper, no Maven install needed), Java 17
+   (the JDK installed on this PC; raising it later is one line in pom.xml).
+    - Spring Security OAuth2 Client replaces MSAL. It signs in with Entra ID and
+      gets a Graph access + refresh token for User.Read, Mail.Read and Files.Read.All,
+      so Outlook and OneDrive work as before. Tokens are refreshed automatically.
+    - Spring Data JPA (Hibernate) as the ORM; Flyway owns the schema
+      (ddl-auto=validate, so Hibernate only checks that the entities match it).
+      Repository interfaces extend the narrow Repository<T, ID> and declare only
+      the methods the services use.
+    - Thymeleaf replaces Jinja; static/app.js and style.css stay as they are.
+    - Anthropic Java SDK for Claude, Spring RestClient for Graph.
+    - JUnit 5 + Mockito + AssertJ; Testcontainers (postgres:16) for repository tests.
+D2 Commits go to TUES-PBL-2026-2027/11V_13_Ivan_Aleksandrov (git remote "school"),
+   branch java-rewrite. Note: school/main is 2 commits behind main.
+D3 Tokens are stored in the DB (Spring's oauth2_authorized_client table), so
+   background sync and webhooks survive a pod restart. Pods restart on every deploy
+   (each push through CI/CD = rolling update), on crashes or failed liveness
+   probes, and when Docker Desktop restarts. The HTTP session stays in memory: after a
+   restart the browser is redirected through Microsoft sign-in, which is usually
+   silent (SSO). Spring Session JDBC can remove even that later (todos.txt).
+   The CHECKED map becomes the todo_checked_sent table. Inbox list -> emails table.
+D4 Target schema from docs/intermond-database.pdf as Flyway V1, plus: emails.received_at,
+   emails.preview, todo_checked_sent, oauth2_authorized_client. users are keyed by the
+   Entra object id (oid claim), not by display name.
+D5 Registry: Docker Hub (GitHub secrets DOCKERHUB_USERNAME, DOCKERHUB_TOKEN).
+D6 Cluster: Docker Desktop Kubernetes. Minikube adds addons (ingress, dashboard,
+   metrics-server) and version switching, but needs its own image loading and
+   "minikube tunnel"; nothing in the rubric needs that.
+D7 cloudflared runs as its own Deployment in the cluster.
+D8 Caddy: only in docker-compose.prod.yml for the Hetzner VPS.
+Local dev: docker-compose.dev.yml runs only Postgres (on POSTGRES_PORT, own volume);
+the app reads .env directly (spring.config.import). Stop the Python stack's db first,
+or use another port.
+
+
+1. TARGET ARCHITECTURE (rubric A1, A2)
+--------------------------------------
+Layers, dependencies point one way:  web -> service -> port  <- infrastructure
+
+com.intermond
+  web/             Controllers + form records with validation (@Valid). No SQL,
+                   no business rules: they call services and render templates.
+                   InboxController, TodoController, ConfirmationController,
+                   FilesController, ZeronController, ChatController,
+                   SettingsController, GraphWebhookController
+  service/         Business logic, plain classes, constructor-injected ports
+                   MailSyncService      (was sync.process: hash, classify, extract)
+                   TodoService          (unanswered detection, ranking, auto-close)
+                   ConfirmationService  (save invoice/load, pending queue, company resolve)
+                   FileSyncService      (was onedrive.sync_files)
+                   SubscriptionService  (create/renew Graph subscriptions)
+                   ChangeNotificationService (validate clientState, debounce, dispatch)
+                   SyncCoordinator      (one sync per user at a time + rerun flag)
+                   ReplyDrafter, ChatService (thin wrappers over AiAnalyzer)
+  domain/          JPA entities, records and enums:
+                   MailMessage, SentMessage, DriveItem, Todo, Company, Invoice,
+                   Route, Extraction (sealed: InvoiceData, LoadData, Unrelated),
+                   MailKind {INVOICE, LOAD, UNRELATED}, TodoStatus
+                   SubjectNormalizer, ContentHasher (small pure classes)
+  port/            Interfaces the services depend on (DIP):
+                   MailClient, DriveClient, SubscriptionClient (Graph side)
+                   AiAnalyzer
+                   ZeronGateway
+  repository/      Spring Data JPA interfaces (narrow, only the methods used)
+  infrastructure/  Implementations, the only place with HTTP:
+                   graph/GraphRestClient (implements the 3 Graph ports)
+                   ai/ClaudeAnalyzer (tool schemas + prompts from ai.py)
+                   zeron/MockZeronGateway (the tree + random rows from mock_zeron.py)
+  config/          SecurityConfig, AppProperties (@ConfigurationProperties),
+                   SchedulingConfig
+
+Python -> Java mapping
+  app.py, config.py, tokens.py, auth.py -> Spring Boot main, AppProperties, SecurityConfig
+  shell.py         -> ChatController, SettingsController, layout fragment, rate limit
+                      (Bucket4j or a small per-user counter: 20 prompts/hour)
+  inbox.py         -> InboxController + ConfirmationController + ConfirmationService
+  todos.py         -> TodoController + TodoService
+  sync.py          -> MailSyncService, TodoService, SyncCoordinator, GraphRestClient
+  onedrive.py      -> FilesController + FileSyncService + GraphRestClient
+  webhooks.py      -> GraphWebhookController + ChangeNotificationService +
+                      SubscriptionService + @Scheduled jobs (renew hourly, safety sync every 6 h)
+  ai.py            -> AiAnalyzer + ClaudeAnalyzer
+  database.py      -> repositories
+  mock_zeron.py    -> MockZeronGateway, zeron.py -> ZeronController
+  init.sql         -> src/main/resources/db/migration/V1__schema.sql (target schema)
+  templates/*.html -> src/main/resources/templates/*.html (Thymeleaf)
+  static/*         -> src/main/resources/static/* (unchanged)
+
+On "Document -> Email, OneDriveFile" inheritance (project PDF section 8): the
+rubric prefers composition. I'd use a small interface `Analyzable { name(); content(); }`
+that both records implement instead of a base class, and update the PDF table to say so.
+
+
+
+2. DESIGN PATTERNS (rubric A3: at least 2, each solving a real problem)
+-----------------------------------------------------------------------
+P1 Strategy: MailKindHandler (InvoiceHandler, LoadHandler)
+   Problem: sync.py branches with if/elif on kind to pick an extractor, and
+   inbox.py has two near-duplicate save routes (/save and /save-load).
+   Pattern: one handler per kind with extract(analyzer, mail) and confirm(form);
+   services look the handler up in a Map<MailKind, MailKindHandler>.
+   Why it fits: a new kind (e.g. "customs document") is one new class, with no
+   edits in the sync or controller code. It is also a ready answer to the defence's
+   "what if" question.
+P2 Adapter (ports and adapters): AiAnalyzer -> ClaudeAnalyzer, ZeronGateway ->
+   MockZeronGateway (and later ZeronApiGateway)
+   Problem: business logic must not know the Anthropic SDK or the Zeron API, and
+   tests must run without paid AI calls.
+   Why it fits: swap the model or provider, plug in the real Zeron API (already in
+   the backlog), and use a FakeAnalyzer in unit tests.
+P3 (optional) Observer: GraphWebhookController publishes MailChanged/FilesChanged
+   events; listeners run the syncs. Removes the import cycle webhooks <-> sync <-> onedrive.
+Repository is used throughout but is listed as architecture, not as one of the 2 patterns.
+README gets one section per pattern: problem / pattern / why / where in code.
+
+
+3. CLEAN CODE (rubric A4): concrete fixes while porting
+--------------------------------------------------------
+- Named constants for INBOX_SIZE, MAX_BYTES, BASELINE_DAYS, DEBOUNCE, LIFETIME,
+  body truncation limits (1500/3000/2000/300/20000) and max_tokens, in AppProperties
+  or a Limits class
+- Graph headers built once in GraphRestClient (today repeated in 4 places)
+- Fail fast: form validation (company required, amount >= 0, load_kg >= 0,
+  kind in enum), and check Graph/Claude HTTP status codes (today some calls
+  ignore errors and .json() a failure page)
+- No swallowed exceptions: background jobs log with context and keep running
+- Method length and nesting: split process() (about 60 lines) into fetch / analyse / persist
+- No compiler warnings, no commented-out code (e.g. the commented REDIRECT_URI in config.py)
+- One formatter (google-java-format or the IDE default) applied to all files
+
+
+4. TESTS (rubric A5 + VOT stage "Build & Test")
+-----------------------------------------------
+Run with one command: ./mvnw test (also in CI). Unit tests use a FakeAnalyzer and
+in-memory fakes for the repository ports.
+  SubjectNormalizerTest      strips Re:/Fw:/Fwd: repeatedly, handles null and empty
+  ContentHasherTest          same input -> same hash; a new reply changes the hash
+  TodoServiceTest            unanswered detection (reply before or after receipt,
+                             other conversation); todo deleted once answered; no AI
+                             call when there is no new related mail
+  MailSyncServiceTest        unchanged hash -> no AI call; unrelated -> no extraction;
+                             invoice/load go through the right handler
+  ConfirmationServiceTest    known company matched case-insensitively; new company
+                             registered; blank company rejected; negative amount rejected;
+                             pending entry cleared after save
+  FileSyncServiceTest        old files skipped; >2 MB and unsupported types "Not read";
+                             deleted items removed
+  ChangeNotificationServiceTest  wrong clientState ignored; burst -> one sync
+  Repository tests run against Postgres in Testcontainers. Optional: an ArchUnit test that
+  enforces "web must not depend on infrastructure" (proves rubric A1 automatically)
+Test names say what they check, e.g. savesInvoice_registersNewCompany_whenNameUnknown.
+
+
+5. CONTAINERS (VOT component 1, 25 pts)
+---------------------------------------
+- Dockerfile, multi-stage:
+    stage 1 maven:3-eclipse-temurin-21 -> mvn -B package -DskipTests (tests run in CI)
+    stage 2 eclipse-temurin:21-jre -> copy the jar only, non-root user (USER app), EXPOSE 8080
+- .dockerignore: target/, .git, .idea, .vscode, *.iml, .env, docs/, k8s/, the old Python files
+- docker-compose.yml (local dev): services web + db (postgres:16 official image),
+  custom network "intermond-net", named volume pgdata, db healthcheck,
+  web depends_on db (service_healthy), env from .env
+- docker-compose.prod.yml (VPS): adds caddy (official caddy:2 image)
+
+
+6. KUBERNETES (VOT component 2, 25 pts) - folder k8s/, applied with kubectl apply -k k8s/
+-----------------------------------------------------------------------------------------
+  namespace.yaml            namespace "intermond"
+  configmap.yaml            REDIRECT_URI, NOTIFICATION_URL, CLAUDE_MODEL, INBOX_SIZE, DB host/name
+  secret.example.yaml       template only; the real Secret is created from .env with
+                            kubectl create secret generic intermond-secrets --from-env-file=.env
+                            (CLIENT_SECRET, POSTGRES_PASSWORD, ANTHROPIC_API_KEY,
+                            GRAPH_CLIENT_STATE, ...). Never committed.
+  postgres-statefulset.yaml StatefulSet, 1 replica, official postgres:16, env from Secret
+  postgres-pv.yaml + pvc    hostPath PV + PVC (or volumeClaimTemplates with the default
+                            StorageClass); data survives deleting the pod
+  postgres-service.yaml     ClusterIP "db" (internal only)
+  web-deployment.yaml       Deployment, RollingUpdate (maxUnavailable 0, maxSurge 1),
+                            readiness/liveness probes on /actuator/health, env from
+                            ConfigMap + Secret, resource requests/limits
+  web-service.yaml          NodePort (e.g. 30080) -> container 8080
+  kustomization.yaml        lists the files; CI sets the image tag here
+  (D7) cloudflared-deployment.yaml, tunnel token in a Secret
+Entra app registration: add redirect URI http://localhost:30080/login/oauth2/code/entra
+(your step in the Azure portal).
+
+
+7. CI/CD (VOT component 3, 25 pts) - .github/workflows/ci-cd.yml
+-----------------------------------------------------------------
+Trigger: push to main (+ pull_request for build & test only).
+  job build-test   (ubuntu-latest): setup-java 21, ./mvnw -B verify, upload test report
+  job image        (ubuntu-latest, needs build-test, main only): docker login to Docker Hub
+                   with DOCKERHUB_USERNAME/DOCKERHUB_TOKEN, build + push
+                   <dockerhub-user>/intermond:${{ github.sha }} (+ :latest)
+  job deploy       (runs-on: self-hosted, needs image): kubectl apply -k k8s/,
+                   kubectl set image deployment/web web=<dockerhub-user>/intermond:${{ github.sha }},
+                   kubectl rollout status deployment/web --timeout=120s
+Setup (yours, once): register the self-hosted runner on your PC; create a Docker Hub
+access token and add both GitHub secrets; keep the Docker Hub repo public (or add an
+imagePullSecret).
+
+
+8. DOCS AND GIT (rubric A6)
+---------------------------
+- README.md (empty today): what it does, the 3+ use cases (sign in & sync inbox,
+  confirm invoice/load, prioritised todos + draft reply, OneDrive analysis, Zeron browse),
+  how to run (compose, k8s, tests), architecture diagram (Mermaid: layers + external
+  services + k8s objects), the patterns section, env variables table
+- .gitignore: add target/, *.iml, .idea/, .vscode/, out/ (.env is already ignored, check)
+- Check git history for leaked secrets (git log -p | grep for keys) before submitting
+- Commits per phase below, clear messages; feature branch + PR per phase
+- Update docs/intermond-project.pdf sections 3, 4, 7, 8 for Java/K8s (later, your call)
+
+
+9. PHASES (each one = one or more commits, the app runs after each)
+--------------------------------------------------------------------
+ 1. Skeleton: Maven + Spring Boot, packages, AppProperties, Flyway V1 target schema,
+    compose with db, health endpoint, .gitignore. CI build-test job from day one.
+ 2. Auth: Entra login/logout via Spring Security, users table upsert on sign-in,
+    JDBC token store (D3). Layout + login templates.
+ 3. Persistence: repositories for all tables + tests.
+ 4. AI + Graph adapters: AiAnalyzer/ClaudeAnalyzer, GraphRestClient, FakeAnalyzer.
+ 5. Mail use case: MailSyncService + handlers (Strategy), inbox page, mail view,
+    confirmation save/pending, company setting. Tests.
+ 6. Todos: TodoService (rank, auto-close, answered-by-sent), draft reply, done/dismiss. Tests.
+ 7. Files: FileSyncService (delta, baseline, analyse), files tab, "Sync now". Tests.
+ 8. Webhooks: notification endpoint, debounce, subscriptions, scheduled renew/safety sync.
+ 9. Zeron tab + AI chat with rate limit.
+10. Docker: multi-stage Dockerfile, .dockerignore, non-root, compose files.
+11. Kubernetes manifests, deploy by hand, check persistence (delete the db pod).
+12. CI/CD: image + deploy jobs, self-hosted runner, end-to-end push test.
+13. Remove the Python code, README + diagram + patterns, final checklist from both rubrics.
+
+
+10. DEFENCE PREP (A7 + VOT part 4)
+----------------------------------
+- Live change: edit a visible string (e.g. the "Hello, {name}" header) -> push ->
+  watch the 3 jobs -> kubectl get pods -w shows the rolling update.
+- kubectl logs deploy/web, kubectl describe pod, kubectl exec ... env (shows ConfigMap/Secret env)
+- Persistence: kubectl delete pod postgres-0 -> it comes back -> the confirmed invoices are still there.
+- Design decision to explain: JPA + Flyway (schema owned by migrations, Hibernate only validates), or Strategy for mail kinds.
+- "What if" answers ready: new mail kind (one handler class); switch the AI provider
+  (one AiAnalyzer implementation); real Zeron API (one ZeronGateway implementation);
+  Gmail instead of Outlook (new MailClient implementation).
+
+
+11. RISKS
+---------
+- Entra OAuth in Spring needs the tenant-specific issuer URI and the new redirect URIs.
+- Anthropic Java SDK tool-use calls are more verbose than in Python. Keep the tool
+  schemas as JSON resource files to keep the code short.
+- Graph webhooks can't reach a local cluster without a tunnel (D7).
+- Time: phases 1-9 are the bulk; 10-12 are mostly YAML and can start in parallel
+  once phase 1 gives a runnable jar.

@@ -1,0 +1,21 @@
+# Postgres for local development of the Java app: docker compose -f docker-compose.dev.yml up -d
+# Then run the app with ./mvnw spring-boot:run (it reads the same .env).
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT}:5432"
+    volumes:
+      - pgdata-java:/var/lib/postgresql/data
+    networks:
+      - intermond-net
+
+networks:
+  intermond-net:
+
+volumes:
+  pgdata-java:
