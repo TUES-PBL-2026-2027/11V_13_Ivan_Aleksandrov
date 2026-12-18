@@ -1,17 +1,24 @@
+# Local stack: docker compose up -d --build   (app on http://localhost:8080)
+# Database only, for running the app with ./mvnw spring-boot:run: docker compose up -d db
+# Production VPS adds Caddy: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+name: intermond
+
 services:
   web:
     build: .
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - intermond-net
     restart: unless-stopped
-  caddy:
-    image: caddy:2
-    ports: ["80:80", "443:443"]
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
-      - caddy_data:/data
-    restart: unless-stopped
+
   db:
     image: postgres:16
     environment:
@@ -22,8 +29,16 @@ services:
       - "127.0.0.1:${POSTGRES_PORT}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+    networks:
+      - intermond-net
+    restart: unless-stopped
+
+networks:
+  intermond-net:
 
 volumes:
-  caddy_data:
   pgdata:

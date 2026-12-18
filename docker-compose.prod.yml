@@ -1,0 +1,21 @@
+# Production VPS: Caddy terminates HTTPS; the app is reachable only through it.
+services:
+  web:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+    depends_on:
+      - web
+    networks:
+      - intermond-net
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
