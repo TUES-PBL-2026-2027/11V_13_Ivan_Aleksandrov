@@ -1,0 +1,27 @@
+# Disk for the database inside the Docker Desktop VM. It outlives the Pod, so deleting
+# postgres-0 keeps the data. Retain: deleting the claim does not wipe the data either.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: intermond-postgres-pv
+spec:
+  capacity:
+    storage: 2Gi
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  hostPath:
+    path: /var/lib/intermond/postgres
+    type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-data
+spec:
+  storageClassName: manual
+  volumeName: intermond-postgres-pv
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi

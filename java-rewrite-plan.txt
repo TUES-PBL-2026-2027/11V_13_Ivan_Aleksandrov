@@ -38,15 +38,17 @@ D3 Tokens are stored in the DB (Spring's oauth2_authorized_client table), so
 D4 Target schema from docs/intermond-database.pdf as Flyway V1, plus: emails.received_at,
    emails.preview, todo_checked_sent, oauth2_authorized_client. users are keyed by the
    Entra object id (oid claim), not by display name.
-D5 Registry: Docker Hub (GitHub secrets DOCKERHUB_USERNAME, DOCKERHUB_TOKEN).
+D5 Registry: Docker Hub (repo variable DOCKERHUB_USERNAME, repo secret DOCKERHUB_TOKEN).
 D6 Cluster: Docker Desktop Kubernetes. Minikube adds addons (ingress, dashboard,
    metrics-server) and version switching, but needs its own image loading and
    "minikube tunnel"; nothing in the rubric needs that.
-D7 cloudflared runs as its own Deployment in the cluster.
+D7 cloudflared runs as its own Deployment in the cluster (added in phase 8, with the webhooks).
 D8 Caddy: only in docker-compose.prod.yml for the Hetzner VPS.
-Local dev: docker-compose.dev.yml runs only Postgres (on POSTGRES_PORT, own volume);
-the app reads .env directly (spring.config.import). Stop the Python stack's db first,
-or use another port.
+Local dev: "docker compose up -d db" runs only Postgres (on POSTGRES_PORT); the app
+reads .env directly (spring.config.import). The compose project is named "intermond",
+so it does not clash with the Flask stack's "freightbrain" containers.
+Order change (2026-12-18): phases 10-12 (Docker, Kubernetes, CI/CD) were done right
+after phase 3, so every later feature is tested and deployed by the pipeline.
 
 
 1. TARGET ARCHITECTURE (rubric A1, A2)
@@ -196,7 +198,7 @@ Test names say what they check, e.g. savesInvoice_registersNewCompany_whenNameUn
                             ConfigMap + Secret, resource requests/limits
   web-service.yaml          NodePort (e.g. 30080) -> container 8080
   kustomization.yaml        lists the files; CI sets the image tag here
-  (D7) cloudflared-deployment.yaml, tunnel token in a Secret
+  (D7, phase 8) cloudflared-deployment.yaml, tunnel token in a Secret
 Entra app registration: add redirect URI http://localhost:30080/login/oauth2/code/entra
 (your step in the Azure portal).
 
@@ -206,7 +208,7 @@ Entra app registration: add redirect URI http://localhost:30080/login/oauth2/cod
 Trigger: push to main (+ pull_request for build & test only).
   job build-test   (ubuntu-latest): setup-java 21, ./mvnw -B verify, upload test report
   job image        (ubuntu-latest, needs build-test, main only): docker login to Docker Hub
-                   with DOCKERHUB_USERNAME/DOCKERHUB_TOKEN, build + push
+                   with vars.DOCKERHUB_USERNAME / secrets.DOCKERHUB_TOKEN, build + push
                    <dockerhub-user>/intermond:${{ github.sha }} (+ :latest)
   job deploy       (runs-on: self-hosted, needs image): kubectl apply -k k8s/,
                    kubectl set image deployment/web web=<dockerhub-user>/intermond:${{ github.sha }},

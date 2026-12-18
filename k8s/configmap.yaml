@@ -1,0 +1,10 @@
+# Settings that are not secret. Listed after the Secret in envFrom, so these win over the
+# local-machine values (such as POSTGRES_PORT=5440) that come along from .env.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: intermond-config
+data:
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: intermond

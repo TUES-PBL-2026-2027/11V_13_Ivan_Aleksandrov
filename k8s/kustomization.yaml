@@ -1,0 +1,16 @@
+# Apply everything with: kubectl apply -k k8s
+# The CI deploy job replaces newName and newTag with the Docker Hub image built for the commit.
+# By hand, it uses the image from "docker compose build", which Docker Desktop Kubernetes can see.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: intermond
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - postgres-storage.yaml
+  - postgres.yaml
+  - web.yaml
+images:
+  - name: intermond
+    newName: intermond-web
+    newTag: latest
