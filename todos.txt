@@ -8,3 +8,7 @@ Chat: stream replies and keep history per session; the panel currently overlays 
 Zeron tree: remember open groups and last selected node across page loads
 Files tab: show sync progress instead of a single blocking "Sync now" request
 OOP refactor of the logic layer (not the UI): GraphClient, ClaudeAnalyzer, repository classes for SQL
+Migrate the database to the designed schema in docs/intermond-database.pdf (users table, email_id foreign keys, sync_state)
+Staging as a second Kubernetes namespace (intermond-staging) deployed from a release branch
+Testcontainers-based repository tests and an ArchUnit layer test in CI
+Spring Session JDBC so a pod restart doesn't send signed-in users back through Microsoft sign-in
