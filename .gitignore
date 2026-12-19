@@ -21,3 +21,6 @@ target/
 .classpath
 .project
 .settings/
+
+# Self-hosted GitHub runner (contains its login keys)
+actions-runner/

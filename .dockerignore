@@ -5,6 +5,7 @@
 .vscode
 *.iml
 target
+actions-runner
 .env
 docs
 k8s
