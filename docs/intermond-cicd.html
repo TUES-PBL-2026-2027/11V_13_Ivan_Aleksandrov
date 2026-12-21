@@ -1,0 +1,187 @@
+<!doctype html>
+<!-- Source of intermond-cicd.pdf. Regenerate with:
+     msedge --headless --no-pdf-header-footer --print-to-pdf=docs\intermond-cicd.pdf docs\intermond-cicd.html -->
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>Intermond: CI/CD и разгръщане</title>
+<style>
+  @page { size: A4 landscape; margin: 14mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1d2433; font-size: 10.5pt; margin: 0; }
+  h1 { color: #1f5a8a; font-size: 22pt; margin: 0 0 2mm; }
+  h2 { color: #1f5a8a; font-size: 14pt; margin: 6mm 0 2mm; }
+  .sub { color: #5b6478; margin: 0 0 4mm; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0; }
+  th { background: #e3ecf6; text-align: left; }
+  th, td { border: 1px solid #b9c6d6; padding: 1.5mm 2.5mm; vertical-align: top; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; }
+  .page { page-break-after: always; }
+  .note { color: #5b6478; font-size: 9pt; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+</style>
+</head>
+<body>
+
+<div class="page">
+<h1>Intermond: CI/CD и разгръщане</h1>
+<p class="sub">GitHub Actions · Docker Hub · Kubernetes (Docker Desktop) · Автор: Иван Александров</p>
+
+<h2>1. Предназначение</h2>
+<p>При всеки <code>git push</code> към клоновете <code>main</code> или <code>java-rewrite</code> кодът се компилира и тества,
+пакетира се в Docker образ с уникален таг (SHA на commit-а), качва се в Docker Hub и се разгръща автоматично
+в локалния Kubernetes клъстер. Ако някой етап се провали, следващите не се изпълняват и в клъстера остава
+работещата досегашна версия.</p>
+
+<h2>2. Етапи на пайплайна (.github/workflows/ci-cd.yml)</h2>
+<table>
+  <tr><th>Етап (job)</th><th>Къде се изпълнява</th><th>Какво прави</th><th>Резултат</th></tr>
+  <tr><td>1. build-test</td><td>GitHub-hosted runner (ubuntu-latest)</td>
+      <td><code>./mvnw -B verify</code>: компилиране и всички unit и репозитори тестове; тестовете за базата
+      вдигат PostgreSQL 16 чрез Testcontainers</td><td>зелено / червено; при push и при pull request</td></tr>
+  <tr><td>2. image</td><td>GitHub-hosted runner (ubuntu-latest)</td>
+      <td>multi-stage <code>Dockerfile</code> (JDK за build, само JRE в крайния образ, потребител без root);
+      вход в Docker Hub с токен</td><td><code>&lt;user&gt;/intermond:&lt;commit SHA&gt;</code> и <code>:latest</code></td></tr>
+  <tr><td>3. deploy</td><td>self-hosted runner на компютъра на ученика (Windows, PowerShell)</td>
+      <td>записва SHA тага в <code>k8s/kustomization.yaml</code>, <code>kubectl apply -k k8s</code>,
+      <code>kubectl rollout status deployment/web</code></td><td>rolling update: новият Pod поема трафика,
+      след като стане готов</td></tr>
+</table>
+
+<h2>3. Конфигурация и тайни</h2>
+<table>
+  <tr><th>Име</th><th>Вид</th><th>Къде се пази</th><th>Използва се от</th></tr>
+  <tr><td>DOCKERHUB_USERNAME</td><td>GitHub variable</td><td>настройки на хранилището</td><td>етапи 2 и 3 (име на образа)</td></tr>
+  <tr><td>DOCKERHUB_TOKEN</td><td>GitHub secret</td><td>настройки на хранилището</td><td>етап 2 (вход в Docker Hub)</td></tr>
+  <tr><td>intermond-secrets</td><td>Kubernetes Secret</td><td>създава се веднъж от <code>.env</code>; не е в Git</td>
+      <td>web (Entra, Claude, БД) и postgres (само потребител и парола)</td></tr>
+  <tr><td>intermond-config</td><td>Kubernetes ConfigMap</td><td><code>k8s/configmap.yaml</code></td><td>адрес, порт и име на базата</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>4. Диаграма</h2>
+<svg viewBox="0 0 1090 600" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1f5a8a"/>
+    </marker>
+    <style>
+      .box { fill: #f4f7fb; stroke: #1f5a8a; stroke-width: 1.2; }
+      .head { fill: #1f5a8a; }
+      .ht { fill: #fff; font-size: 13px; font-weight: 600; }
+      .t { fill: #1d2433; font-size: 11.5px; }
+      .group { fill: none; stroke: #7f95ad; stroke-width: 1.2; stroke-dasharray: 6 4; }
+      .gt { fill: #4b5d72; font-size: 12px; font-weight: 600; }
+      .line { fill: none; stroke: #1f5a8a; stroke-width: 1.6; marker-end: url(#arrow); }
+      .lt { fill: #1f5a8a; font-size: 11px; font-style: italic; }
+    </style>
+  </defs>
+
+  <!-- groups -->
+  <rect class="group" x="405" y="22" width="440" height="190" rx="8"/>
+  <text class="gt" x="415" y="40">GitHub-hosted runner (ubuntu-latest)</text>
+  <rect class="group" x="15" y="255" width="1060" height="335" rx="8"/>
+  <text class="gt" x="25" y="273">Компютърът на ученика (Docker Desktop)</text>
+  <rect class="group" x="285" y="285" width="610" height="290" rx="8"/>
+  <text class="gt" x="295" y="303">Kubernetes · namespace intermond</text>
+
+  <!-- top row -->
+  <rect class="box" x="20" y="60" width="155" height="115"/><rect class="head" x="20" y="60" width="155" height="24"/>
+  <text class="ht" x="30" y="77">Разработчик</text>
+  <text class="t" x="30" y="104">git commit</text><text class="t" x="30" y="122">git push</text>
+  <text class="t" x="30" y="140">(main / java-rewrite)</text>
+
+  <rect class="box" x="210" y="60" width="170" height="115"/><rect class="head" x="210" y="60" width="170" height="24"/>
+  <text class="ht" x="220" y="77">GitHub хранилище</text>
+  <text class="t" x="220" y="104">TUES-PBL-2026-2027/</text><text class="t" x="220" y="122">11V_13_Ivan_Aleksandrov</text>
+  <text class="t" x="220" y="140">workflows/ci-cd.yml</text><text class="t" x="220" y="158">старт при push / PR</text>
+
+  <rect class="box" x="420" y="55" width="200" height="140"/><rect class="head" x="420" y="55" width="200" height="24"/>
+  <text class="ht" x="430" y="72">1. build-test</text>
+  <text class="t" x="430" y="99">./mvnw -B verify</text><text class="t" x="430" y="117">компилиране + тестове</text>
+  <text class="t" x="430" y="135">Testcontainers: Postgres 16</text>
+  <text class="t" x="430" y="153">при грешка: стоп,</text><text class="t" x="430" y="171">старата версия остава</text>
+
+  <rect class="box" x="635" y="55" width="200" height="140"/><rect class="head" x="635" y="55" width="200" height="24"/>
+  <text class="ht" x="645" y="72">2. image</text>
+  <text class="t" x="645" y="99">multi-stage Dockerfile</text><text class="t" x="645" y="117">JRE, потребител без root</text>
+  <text class="t" x="645" y="135">таг = commit SHA</text><text class="t" x="645" y="153">push в Docker Hub</text>
+  <text class="t" x="645" y="171">само при push</text>
+
+  <rect class="box" x="880" y="60" width="195" height="115"/><rect class="head" x="880" y="60" width="195" height="24"/>
+  <text class="ht" x="890" y="77">Docker Hub</text>
+  <text class="t" x="890" y="104">&lt;user&gt;/intermond:&lt;sha&gt;</text><text class="t" x="890" y="122">&lt;user&gt;/intermond:latest</text>
+
+  <!-- bottom row -->
+  <rect class="box" x="30" y="300" width="225" height="140"/><rect class="head" x="30" y="300" width="225" height="24"/>
+  <text class="ht" x="40" y="317">3. deploy (self-hosted runner)</text>
+  <text class="t" x="40" y="344">Windows, run.cmd</text><text class="t" x="40" y="362">SHA таг в kustomization.yaml</text>
+  <text class="t" x="40" y="380">kubectl apply -k k8s</text><text class="t" x="40" y="398">kubectl rollout status</text>
+
+  <rect class="box" x="30" y="475" width="225" height="85"/><rect class="head" x="30" y="475" width="225" height="24"/>
+  <text class="ht" x="40" y="492">Браузър</text>
+  <text class="t" x="40" y="519">http://localhost:30080</text><text class="t" x="40" y="537">вход с Microsoft (Entra ID)</text>
+
+  <rect class="box" x="305" y="320" width="185" height="115"/><rect class="head" x="305" y="320" width="185" height="24"/>
+  <text class="ht" x="315" y="337">Deployment web</text>
+  <text class="t" x="315" y="364">RollingUpdate,</text><text class="t" x="315" y="382">maxUnavailable 0</text>
+  <text class="t" x="315" y="400">probes: /actuator/health</text><text class="t" x="315" y="418">init: чака postgres</text>
+
+  <rect class="box" x="305" y="475" width="185" height="85"/><rect class="head" x="305" y="475" width="185" height="24"/>
+  <text class="ht" x="315" y="492">Service web</text>
+  <text class="t" x="315" y="519">NodePort 30080 → 8080</text>
+
+  <rect class="box" x="515" y="320" width="185" height="115"/><rect class="head" x="515" y="320" width="185" height="24"/>
+  <text class="ht" x="525" y="337">StatefulSet postgres</text>
+  <text class="t" x="525" y="364">официален postgres:16</text><text class="t" x="525" y="382">readiness: pg_isready</text>
+
+  <rect class="box" x="515" y="475" width="185" height="85"/><rect class="head" x="515" y="475" width="185" height="24"/>
+  <text class="ht" x="525" y="492">Service postgres</text>
+  <text class="t" x="525" y="519">ClusterIP 5432</text><text class="t" x="525" y="537">само вътре в клъстера</text>
+
+  <rect class="box" x="725" y="320" width="155" height="115"/><rect class="head" x="725" y="320" width="155" height="24"/>
+  <text class="ht" x="735" y="337">PV + PVC</text>
+  <text class="t" x="735" y="364">hostPath, 2Gi</text><text class="t" x="735" y="382">Retain: данните</text>
+  <text class="t" x="735" y="400">оцеляват при</text><text class="t" x="735" y="418">изтриване на Pod-а</text>
+
+  <rect class="box" x="725" y="475" width="155" height="85"/><rect class="head" x="725" y="475" width="155" height="24"/>
+  <text class="ht" x="735" y="492">ConfigMap + Secret</text>
+  <text class="t" x="735" y="519">Secret от .env</text><text class="t" x="735" y="537">(не е в Git)</text>
+
+  <!-- arrows -->
+  <path class="line" d="M175,117 H208"/>
+  <path class="line" d="M380,117 H418"/>
+  <path class="line" d="M620,125 H633"/>
+  <path class="line" d="M835,117 H878"/>
+  <path class="line" d="M735,195 V235 H142 V298"/>
+  <text class="lt" x="440" y="230">след успешен етап 2 (needs: image)</text>
+  <path class="line" d="M1010,175 V340 H897"/>
+  <text class="lt" x="912" y="330">изтегляне на образа</text>
+  <path class="line" d="M255,370 H303"/>
+  <text class="lt" x="258" y="362">apply</text>
+  <path class="line" d="M255,517 H303"/>
+  <path class="line" d="M397,475 V437"/>
+  <path class="line" d="M490,400 L540,473"/>
+  <text class="lt" x="540" y="460">JDBC</text>
+  <path class="line" d="M607,475 V437"/>
+  <path class="line" d="M700,377 H723"/>
+</svg>
+</div>
+
+<h2>5. Продукция (Hetzner VPS)</h2>
+<p>Пайплайнът разгръща само в локалния Kubernetes клъстер, както изисква заданието. Продукционният сървър
+в Hetzner не е свързан с пайплайна и се обновява ръчно. За Java версията е подготвен
+<code>docker-compose.prod.yml</code>: добавя Caddy (HTTPS на портове 80/443) пред приложението,
+което тогава не публикува собствен порт.</p>
+
+<h2>6. Демонстрация при защитата</h2>
+<table>
+  <tr><th>Стъпка</th><th>Команда / действие</th><th>Какво се вижда</th></tr>
+  <tr><td>Промяна в кода</td><td>промяна на текста в <code>templates/app.html</code>, <code>git commit</code>, <code>git push</code></td><td>нов run в Actions</td></tr>
+  <tr><td>Пайплайн</td><td>раздел Actions в GitHub</td><td>build-test → image → deploy, всички зелени</td></tr>
+  <tr><td>Rolling update</td><td><code>kubectl -n intermond get pods -w</code></td><td>нов Pod става Ready, старият спира</td></tr>
+  <tr><td>Логове и среда</td><td><code>kubectl -n intermond logs deploy/web</code>, <code>describe pod</code>, <code>exec ... env</code></td><td>стартиране на Spring, стойности от ConfigMap и Secret</td></tr>
+  <tr><td>Персистентност</td><td><code>kubectl -n intermond delete pod postgres-0</code></td><td>Pod-ът се връща и записите остават</td></tr>
+</table>
+</body>
+</html>
