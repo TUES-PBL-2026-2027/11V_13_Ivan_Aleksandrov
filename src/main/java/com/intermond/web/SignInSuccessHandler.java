@@ -28,7 +28,7 @@ public class SignInSuccessHandler extends SavedRequestAwareAuthenticationSuccess
             Authentication authentication) throws ServletException, IOException {
         OidcUser user = (OidcUser) authentication.getPrincipal();
         userService.recordSignIn(user.getName(), displayName(user));
-        syncs.requestMailSync(user.getName());
+        syncs.requestMailSync(user.getName(), MailController.PAGE_SIZE);
         super.onAuthenticationSuccess(request, response, authentication);
     }
 

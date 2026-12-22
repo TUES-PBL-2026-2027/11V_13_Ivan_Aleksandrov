@@ -5,12 +5,14 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.intermond.TestcontainersConfiguration;
@@ -22,6 +24,7 @@ import com.intermond.port.AiAnalyzer;
 import com.intermond.port.MailClient;
 import com.intermond.port.NotSignedInException;
 import com.intermond.service.MailSyncService;
+import com.intermond.service.SyncCoordinator;
 import com.intermond.service.UserService;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -61,6 +64,9 @@ class MailFlowTest {
     private MailClient mailbox;
     @MockitoBean
     private AiAnalyzer analyzer;
+    /** Its background thread could not see the data of this test's transaction. */
+    @MockitoBean
+    private SyncCoordinator syncs;
 
     @BeforeEach
     void syncOneLoadEmail() {
@@ -75,7 +81,7 @@ class MailFlowTest {
                 .thenReturn(new LoadData("Acme", "Sofia", "Berlin", new BigDecimal("1200")));
         users.recordSignIn("oid-ivan", "Ivan");
         users.recordSignIn("oid-other", "Other");
-        mailSync.sync("oid-ivan");
+        mailSync.sync("oid-ivan", 10);
     }
 
     @Test
@@ -89,6 +95,32 @@ class MailFlowTest {
                 .andExpect(content().string(containsString("name=\"_csrf\"")));
         web.perform(get("/").with(user("oid-other")))
                 .andExpect(content().string(not(containsString("Load to Berlin"))));
+    }
+
+    @Test
+    void everyFullPage_showsItsContentOnce() throws Exception {
+        String page = web.perform(get("/").with(user("oid-ivan"))).andReturn().getResponse().getContentAsString();
+
+        assertThat(page).containsOnlyOnce("Hello, Ivan").containsOnlyOnce("Latest Outlook messages")
+                .containsOnlyOnce("id=\"main-dialog\"").containsOnlyOnce("</html>").startsWith("<!doctype html>");
+    }
+
+    @Test
+    void loadMore_readsOlderEmailsAndShowsALongerList() throws Exception {
+        web.perform(post("/more").param("count", "10").with(user("oid-ivan")).with(csrf()))
+                .andExpect(redirectedUrl("/?count=20#more"));
+
+        verify(syncs).requestMailSync("oid-ivan", 20);
+
+        web.perform(get("/").with(user("oid-ivan")))
+                .andExpect(content().string(containsString("Load more emails")));
+        when(syncs.isRunning("oid-ivan")).thenReturn(true);
+        web.perform(get("/").with(user("oid-ivan")))
+                .andExpect(content().string(containsString("Reading your emails")))
+                .andExpect(content().string(not(containsString("Load more emails"))));
+        when(syncs.isRunning("oid-ivan")).thenReturn(false);
+        web.perform(get("/").param("count", "100").with(user("oid-ivan")))
+                .andExpect(content().string(not(containsString("Load more emails"))));
     }
 
     @Test

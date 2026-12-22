@@ -1,27 +1,3 @@
-<html xmlns:th="http://www.thymeleaf.org" th:fragment="frame(tab)">
-<th:block th:replace="~{layout :: page(~{app :: body})}"></th:block>
-<th:block th:fragment="body">
-<div class="topbar">
-  <h1 th:text="|Hello, ${userName}|">Hello</h1>
-  <span>
-    <nav class="tabs"><a class="tab active" href="/">Mail</a></nav>
-    <button class="linkbtn" data-open="/pending" th:text="|Pending (${pendingCount})|">Pending</button>
-    <form method="post" th:action="@{/logout}" style="display:inline"><button class="linkbtn">Sign out</button></form>
-  </span>
-</div>
-<p class="muted">Our company: <span th:text="${ourCompany} ?: 'not set'"></span>
-  <button type="button" onclick="document.getElementById('company-dialog').showModal()">Change</button></p>
-
-<th:block th:replace="${tab}"></th:block>
-
-<dialog id="main-dialog"><div id="dialog-body"></div></dialog>
-<dialog id="company-dialog">
-  <form method="post" th:action="@{/settings/company}">
-    <h2>Our company name</h2>
-    <label>Name<input name="name" th:value="${ourCompany}" required></label>
-    <button>Save</button>
-  </form>
-</dialog>
-<script th:unless="${ourCompany}">document.getElementById('company-dialog').showModal()</script>
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="frame(tab)">
+<th:block th:replace="~{layout :: page(~{frame :: body})}"></th:block>
 </th:block>
-</html>

@@ -28,6 +28,9 @@ import org.springframework.web.client.RestClientException;
 @Controller
 public class MailController {
 
+    static final int PAGE_SIZE = 10;
+    /** Every email read is analysed by the paid model, so the list has an end. */
+    private static final int MAX_EMAILS = 100;
     private static final Logger log = LoggerFactory.getLogger(MailController.class);
 
     private final InboxService inbox;
@@ -44,11 +47,23 @@ public class MailController {
     }
 
     @GetMapping("/")
-    public String list(@AuthenticationPrincipal OidcUser user, Model model) {
+    public String list(@AuthenticationPrincipal OidcUser user,
+            @RequestParam(defaultValue = "" + PAGE_SIZE) int count, Model model) {
+        int shown = clamp(count, PAGE_SIZE, MAX_EMAILS);
         // Asked before reading the list, so a sync that ends in between cannot leave a stale page without refresh.
         model.addAttribute("syncing", syncs.isRunning(user.getName()));
-        model.addAttribute("mails", inbox.latest(user.getName()));
+        model.addAttribute("mails", inbox.latest(user.getName(), shown));
+        model.addAttribute("count", shown);
+        model.addAttribute("canLoadMore", shown < MAX_EMAILS);
         return "mail";
+    }
+
+    /** Reads the next page of older emails. Those already analysed cost nothing. */
+    @PostMapping("/more")
+    public String more(@AuthenticationPrincipal OidcUser user, @RequestParam int count) {
+        int wanted = clamp(count, 0, MAX_EMAILS - PAGE_SIZE) + PAGE_SIZE;
+        syncs.requestMailSync(user.getName(), wanted);
+        return "redirect:/?count=" + wanted + "#more";
     }
 
     @GetMapping("/mail")
@@ -95,5 +110,9 @@ public class MailController {
         log.warn("Could not read from the mailbox", e);
         model.addAttribute("text", "Outlook did not return this email. Try again later.");
         return "message";
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(value, max));
     }
 }

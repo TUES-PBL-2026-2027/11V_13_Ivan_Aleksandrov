@@ -1,6 +1,8 @@
 package com.intermond.service;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,7 +18,8 @@ public class SyncCoordinator {
     private final MailSyncService mailSync;
     private final TaskExecutor executor;
     private final Set<String> running = new HashSet<>();
-    private final Set<String> rerun = new HashSet<>();
+    /** Inbox size to read again, by user, for requests that arrived during a sync. */
+    private final Map<String, Integer> rerun = new HashMap<>();
 
     public SyncCoordinator(MailSyncService mailSync, TaskExecutor executor) {
         this.mailSync = mailSync;
@@ -24,35 +27,38 @@ public class SyncCoordinator {
     }
 
     /** A request that arrives during a sync makes it run once more, as that sync may have missed the change. */
-    public void requestMailSync(String entraOid) {
+    public void requestMailSync(String entraOid, int inboxSize) {
         synchronized (this) {
             if (!running.add(entraOid)) {
-                rerun.add(entraOid);
+                rerun.merge(entraOid, inboxSize, Math::max);
                 return;
             }
         }
-        executor.execute(() -> run(entraOid));
+        executor.execute(() -> run(entraOid, inboxSize));
     }
 
     public synchronized boolean isRunning(String entraOid) {
         return running.contains(entraOid);
     }
 
-    private void run(String entraOid) {
-        do {
+    private void run(String entraOid, int inboxSize) {
+        Integer size = inboxSize;
+        while (size != null) {
             try {
-                mailSync.sync(entraOid);
+                mailSync.sync(entraOid, size);
             } catch (RuntimeException e) {
                 log.error("Mail sync failed", e);
             }
-        } while (shouldRunAgain(entraOid));
+            size = nextRun(entraOid);
+        }
     }
 
-    private synchronized boolean shouldRunAgain(String entraOid) {
-        if (rerun.remove(entraOid)) {
-            return true;
+    /** Inbox size of the requested rerun, or null when the user's sync is finished. */
+    private synchronized Integer nextRun(String entraOid) {
+        Integer size = rerun.remove(entraOid);
+        if (size == null) {
+            running.remove(entraOid);
         }
-        running.remove(entraOid);
-        return false;
+        return size;
     }
 }

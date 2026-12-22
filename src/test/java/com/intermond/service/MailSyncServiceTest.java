@@ -64,8 +64,9 @@ class MailSyncServiceTest {
         when(analyzer.classify(any(), any())).thenReturn(MailKind.INVOICE);
         when(analyzer.extractInvoice(any(), any())).thenReturn(new InvoiceData(null, new BigDecimal("1.2E+6")));
 
-        service.sync("oid");
+        service.sync("oid", 20);
 
+        verify(mailbox).inbox("oid", 20);
         assertThat(saved.get("m1").getKind()).isEqualTo(MailKind.INVOICE);
         assertThat(saved.get("m1").getData()).isEqualTo(Map.of("amount", "1200000"));
     }
@@ -75,12 +76,12 @@ class MailSyncServiceTest {
         inbox(mail("m1", "hello"));
         when(analyzer.classify(any(), any())).thenReturn(MailKind.UNRELATED);
 
-        service.sync("oid");
-        service.sync("oid");
+        service.sync("oid", 10);
+        service.sync("oid", 10);
         verify(analyzer, times(1)).classify(any(), any());
 
         when(mailbox.sent(any(), anyInt())).thenReturn(List.of(mail("s1", "our answer")));
-        service.sync("oid");
+        service.sync("oid", 10);
         verify(analyzer).classify(argThat(text -> text.body().contains("our answer")), any());
         verify(analyzer, never()).extractInvoice(any(), any());
     }
@@ -90,10 +91,10 @@ class MailSyncServiceTest {
         inbox(mail("bad", "x"), mail("good", "y"));
         when(analyzer.classify(any(), any())).thenThrow(new AiException("refused")).thenReturn(MailKind.UNRELATED);
 
-        service.sync("oid");
+        service.sync("oid", 10);
         assertThat(saved).containsOnlyKeys("good");
 
-        service.sync("oid");
+        service.sync("oid", 10);
         assertThat(saved).containsOnlyKeys("good", "bad");
     }
 

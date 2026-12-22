@@ -27,7 +27,6 @@ import org.springframework.stereotype.Service;
 @Service
 public class MailSyncService {
 
-    static final int INBOX_SIZE = 10;
     private static final int SENT_SIZE = 100;
     private static final int PREVIEW_LENGTH = 200;
     private static final int REPLY_LENGTH = 2000;
@@ -51,14 +50,14 @@ public class MailSyncService {
     }
 
     /** Not one transaction: model calls are slow, and each finished email should be kept if a later one fails. */
-    public void sync(String entraOid) {
+    public void sync(String entraOid, int inboxSize) {
         User user = users.findByEntraOid(entraOid).orElseThrow();
         MailContext context = companies.mailContext();
         Map<String, List<MailMessage>> replies = mailbox.sent(entraOid, SENT_SIZE).stream()
                 .filter(sent -> sent.conversationId() != null)
                 .sorted(Comparator.comparing(MailMessage::time))
                 .collect(Collectors.groupingBy(MailMessage::conversationId));
-        for (MailMessage message : mailbox.inbox(entraOid, INBOX_SIZE)) {
+        for (MailMessage message : mailbox.inbox(entraOid, inboxSize)) {
             try {
                 analyseIfChanged(user, message, replies.getOrDefault(message.conversationId(), List.of()), context);
             } catch (AiException e) {

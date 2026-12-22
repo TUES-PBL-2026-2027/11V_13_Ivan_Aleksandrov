@@ -24,8 +24,8 @@ public class InboxService {
         this.mailbox = mailbox;
     }
 
-    public List<Email> latest(String entraOid) {
-        return emails.findByUserEntraOidOrderByReceivedAtDesc(entraOid, Limit.of(MailSyncService.INBOX_SIZE));
+    public List<Email> latest(String entraOid, int count) {
+        return emails.findByUserEntraOidOrderByReceivedAtDesc(entraOid, Limit.of(count));
     }
 
     public Conversation open(String entraOid, String emailId) {

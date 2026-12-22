@@ -87,3 +87,4 @@ table.data th { background: #e8edf7; color: #44506a; }
 .chat.open { transform: none; }
 .chat form { box-shadow: none; padding: 0; margin: 8px 0 0; }
 .chat .card { margin: 8px 0; }
+.load-more { text-align: center; }

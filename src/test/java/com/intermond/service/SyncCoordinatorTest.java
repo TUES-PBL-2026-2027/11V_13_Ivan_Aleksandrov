@@ -18,24 +18,25 @@ class SyncCoordinatorTest {
     void requestsDuringASync_causeExactlyOneMoreRun() {
         doAnswer(call -> {
             assertThat(coordinator.isRunning("oid")).isTrue();
-            coordinator.requestMailSync("oid");
-            coordinator.requestMailSync("oid");
+            coordinator.requestMailSync("oid", 20);
+            coordinator.requestMailSync("oid", 10);
             return null;
-        }).doNothing().when(mailSync).sync("oid");
+        }).when(mailSync).sync("oid", 10);
 
-        coordinator.requestMailSync("oid");
+        coordinator.requestMailSync("oid", 10);
 
-        verify(mailSync, times(2)).sync("oid");
+        verify(mailSync, times(1)).sync("oid", 10);
+        verify(mailSync, times(1)).sync("oid", 20);
         assertThat(coordinator.isRunning("oid")).isFalse();
     }
 
     @Test
     void failedSync_doesNotBlockTheNextOne() {
-        doThrow(new IllegalStateException("Graph is down")).doNothing().when(mailSync).sync("oid");
+        doThrow(new IllegalStateException("Graph is down")).doNothing().when(mailSync).sync("oid", 10);
 
-        coordinator.requestMailSync("oid");
-        coordinator.requestMailSync("oid");
+        coordinator.requestMailSync("oid", 10);
+        coordinator.requestMailSync("oid", 10);
 
-        verify(mailSync, times(2)).sync("oid");
+        verify(mailSync, times(2)).sync("oid", 10);
     }
 }
