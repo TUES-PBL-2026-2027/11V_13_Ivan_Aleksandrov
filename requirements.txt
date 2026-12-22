@@ -1,8 +1,0 @@
-flask
-msal
-requests
-python-dotenv
-psycopg[binary]
-anthropic
-gunicorn
-flask-limiter

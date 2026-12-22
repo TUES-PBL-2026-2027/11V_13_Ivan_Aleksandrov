@@ -255,7 +255,7 @@ imagePullSecret).
 10. Docker: multi-stage Dockerfile, .dockerignore, non-root, compose files.
 11. Kubernetes manifests, deploy by hand, check persistence (delete the db pod).
 12. CI/CD: image + deploy jobs, self-hosted runner, end-to-end push test.
-13. Remove the Python code, README + diagram + patterns, final checklist from both rubrics.
+13. Remove the Python code, README + diagram + patterns, final checklist from both rubrics. DONE.
 14. Hetzner: staging + production (deferred until you say so). Follows docs/architecture.png
     and sections 4, 7 and 9 of docs/intermond-project.pdf:
     - Two Ubuntu servers, staging and production. Each is its own Compose project

@@ -27,6 +27,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class MailSyncService {
 
+    /** How many of the newest emails are read at a time. */
+    public static final int PAGE_SIZE = 10;
     private static final int SENT_SIZE = 100;
     private static final int PREVIEW_LENGTH = 200;
     private static final int REPLY_LENGTH = 2000;
@@ -83,19 +85,15 @@ public class MailSyncService {
         MailKind kind = analyzer.classify(text, context);
         Map<String, Object> data = handlers.find(kind)
                 .map(handler -> handler.extract(text, context)).orElse(Map.of());
-        email.analysed(subject, cut(message.text().body(), PREVIEW_LENGTH), hash, kind, data);
+        email.analysed(subject, message.text().bodyStart(PREVIEW_LENGTH), hash, kind, data);
         emails.save(email);
     }
 
     /** Our replies are analysed and hashed with the email, so a new reply triggers a new analysis. */
     private static String withReplies(String body, List<MailMessage> replies) {
         return body + replies.stream()
-                .map(r -> "\n\n--- Our reply sent " + r.time() + " ---\n" + cut(r.text().body(), REPLY_LENGTH))
+                .map(r -> "\n\n--- Our reply sent " + r.time() + " ---\n" + r.text().bodyStart(REPLY_LENGTH))
                 .collect(Collectors.joining());
-    }
-
-    private static String cut(String text, int limit) {
-        return text.substring(0, Math.min(text.length(), limit));
     }
 
     private static String sha256(String text) {

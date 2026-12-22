@@ -2,14 +2,17 @@ package com.intermond.web;
 
 import com.intermond.port.AiException;
 import com.intermond.port.NotSignedInException;
+import com.intermond.service.NotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.client.RestClientException;
 
-/** Explains failures of Microsoft or Claude inside the dialog that asked for them. */
+/** Explains failures inside the dialog that asked for them. */
 @ControllerAdvice
 public class DialogErrors {
 
@@ -30,6 +33,12 @@ public class DialogErrors {
     String modelUnavailable(AiException e, Model model) {
         log.warn("The model gave no answer", e);
         return message(model, "The AI did not answer. Try again later.");
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    String notFound(Model model) {
+        return message(model, "This is no longer available.");
     }
 
     private static String message(Model model, String text) {

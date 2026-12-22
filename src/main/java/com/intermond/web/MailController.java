@@ -5,6 +5,7 @@ import com.intermond.service.CompanyService;
 import com.intermond.service.ConfirmationForm;
 import com.intermond.service.ConfirmationService;
 import com.intermond.service.InboxService;
+import com.intermond.service.MailSyncService;
 import com.intermond.service.SyncCoordinator;
 import com.intermond.service.SyncCoordinator.Type;
 import com.intermond.service.TodoService;
@@ -25,7 +26,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 @Controller
 public class MailController {
 
-    static final int PAGE_SIZE = 10;
+    private static final int PAGE_SIZE = MailSyncService.PAGE_SIZE;
     /** Every email read is analysed by the paid model, so the list has an end. */
     private static final int MAX_EMAILS = 100;
 

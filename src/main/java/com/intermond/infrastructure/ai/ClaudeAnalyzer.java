@@ -39,6 +39,12 @@ public class ClaudeAnalyzer implements AiAnalyzer {
 
     /** Includes the model's own thinking, so it is far above the length of the answers. */
     private static final long MAX_TOKENS = 8192;
+    /** How much of each text is sent, in characters. Enough to understand it, and long ones cost more. */
+    private static final int RANKED_BODY = 1500;
+    private static final int RECEIVED_BODY = 1000;
+    private static final int SENT_BODY = 300;
+    private static final int DRAFTED_BODY = 3000;
+    private static final int FILE_TEXT = 20_000;
 
     record KindAnswer(MailKind kind) {
     }
@@ -96,7 +102,7 @@ public class ClaudeAnalyzer implements AiAnalyzer {
                 Rank 1 is most urgent. Leave out emails that have nothing to do with transport, logistics, business \
                 or expenses. Give a one-line reason for each.
 
-                """ + numbered(mails, 1500);
+                """ + numbered(mails, RANKED_BODY);
         return ask(RankAnswer.class, prompt).ranking().stream()
                 .filter(r -> isNumberOf(r.number(), mails) && r.rank() >= 1)
                 .map(r -> new MailRank(r.number() - 1, r.rank(), r.reason()))
@@ -111,7 +117,7 @@ public class ClaudeAnalyzer implements AiAnalyzer {
 
                 Which of our sent emails below handles this same request? Answer null if none does.
 
-                %s""".formatted(format(received, 1000), numbered(sent, 300));
+                %s""".formatted(format(received, RECEIVED_BODY), numbered(sent, SENT_BODY));
         return ask(ReplyAnswer.class, prompt).number().stream()
                 .filter(n -> isNumberOf(n, sent))
                 .mapToInt(n -> n - 1)
@@ -124,7 +130,7 @@ public class ClaudeAnalyzer implements AiAnalyzer {
                 Write a short, polite reply to this email on behalf of %s. \
                 Plain text, no subject line, sign off with the company name.
 
-                %s""".formatted(Objects.requireNonNullElse(ourCompany, "our company"), format(mail, 3000)));
+                %s""".formatted(Objects.requireNonNullElse(ourCompany, "our company"), format(mail, DRAFTED_BODY)));
     }
 
     @Override
@@ -134,7 +140,8 @@ public class ClaudeAnalyzer implements AiAnalyzer {
         if (name.toLowerCase(Locale.ROOT).endsWith(".pdf")) {
             return ask(FileSummary.class, List.of(pdf(content), text(prompt)));
         }
-        return ask(FileSummary.class, prompt + "\n\n" + cut(new String(content, StandardCharsets.UTF_8), 20_000));
+        String text = new String(content, StandardCharsets.UTF_8);
+        return ask(FileSummary.class, prompt + "\n\n" + text.substring(0, Math.min(text.length(), FILE_TEXT)));
     }
 
     @Override
@@ -205,11 +212,7 @@ public class ClaudeAnalyzer implements AiAnalyzer {
     }
 
     private static String format(MailText mail, int bodyLimit) {
-        return "Subject: " + mail.subject() + "\n" + cut(mail.body(), bodyLimit);
-    }
-
-    private static String cut(String text, int limit) {
-        return text.substring(0, Math.min(text.length(), limit));
+        return "Subject: " + mail.subject() + "\n" + mail.bodyStart(bodyLimit);
     }
 
     private static ContentBlockParam text(String text) {

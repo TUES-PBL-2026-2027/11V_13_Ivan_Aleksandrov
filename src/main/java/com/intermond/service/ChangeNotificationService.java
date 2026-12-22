@@ -29,7 +29,6 @@ public class ChangeNotificationService {
     private record Pending(Type type, String entraOid) {
     }
 
-    private static final int NEWEST_EMAILS = 10;
     /** One action often causes a burst of notifications. */
     private static final Duration DEBOUNCE = Duration.ofSeconds(7);
 
@@ -72,7 +71,7 @@ public class ChangeNotificationService {
 
     private void sync(Pending what) {
         switch (what.type()) {
-            case MAIL -> syncs.requestMailSync(what.entraOid(), NEWEST_EMAILS);
+            case MAIL -> syncs.requestMailSync(what.entraOid(), MailSyncService.PAGE_SIZE);
             case FILES -> syncs.requestFileSync(what.entraOid());
         }
     }

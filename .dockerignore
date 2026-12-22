@@ -12,10 +12,6 @@ k8s
 *.txt
 *.md
 
-# Flask prototype, removed at the end of the rewrite
-*.py
-templates
-static
+# Leftovers of the old Python version on this PC
 __pycache__
 venv
-node_modules

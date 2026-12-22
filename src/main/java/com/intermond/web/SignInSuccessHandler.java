@@ -1,5 +1,6 @@
 package com.intermond.web;
 
+import com.intermond.service.MailSyncService;
 import com.intermond.service.SubscriptionService;
 import com.intermond.service.SyncCoordinator;
 import com.intermond.service.UserService;
@@ -32,7 +33,7 @@ public class SignInSuccessHandler extends SavedRequestAwareAuthenticationSuccess
             Authentication authentication) throws ServletException, IOException {
         OidcUser user = (OidcUser) authentication.getPrincipal();
         userService.recordSignIn(user.getName(), displayName(user));
-        syncs.requestMailSync(user.getName(), MailController.PAGE_SIZE);
+        syncs.requestMailSync(user.getName(), MailSyncService.PAGE_SIZE);
         syncs.requestFileSync(user.getName());
         subscriptions.watch(user.getName());
         super.onAuthenticationSuccess(request, response, authentication);
