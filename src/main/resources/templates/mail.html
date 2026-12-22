@@ -22,7 +22,7 @@
       <div class="row mail" th:each="mail : ${mails}">
         <button class="linkbtn" th:data-open="@{/mail(id=${mail.id})}" th:text="${mail.subject}"></button>
         <span class="tag" th:text="${mail.kind.name().toLowerCase()}"></span>
-        <p th:text="${mail.preview}"></p>
+        <p th:text="${#strings.trim(mail.preview?.replaceAll('_{5,}', ''))}"></p>
       </div>
     </div>
     <p class="muted" th:if="${mails.isEmpty() and !syncing}">No emails.</p>

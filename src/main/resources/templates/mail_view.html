@@ -1,7 +1,7 @@
 <div class="mail-layout" xmlns:th="http://www.thymeleaf.org">
   <article>
     <h2 th:text="${conversation.message.text.subject}"></h2>
-    <div class="email-body" th:text="${conversation.message.text.body}"></div>
+    <div class="email-body" th:text="${#strings.isEmpty(conversation.message.text.body) ? 'This email has no text.' : conversation.message.text.body}"></div>
     <div class="reply-box" th:each="reply : ${conversation.replies}">
       <p class="muted" th:text="|Our reply, ${#temporals.format(reply.time, 'dd.MM.yyyy HH:mm')} UTC|"></p>
       <div class="email-body" th:text="${reply.text.body}"></div>

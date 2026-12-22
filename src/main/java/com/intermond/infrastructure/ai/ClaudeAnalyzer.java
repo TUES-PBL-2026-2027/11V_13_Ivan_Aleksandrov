@@ -127,8 +127,12 @@ public class ClaudeAnalyzer implements AiAnalyzer {
     @Override
     public String draftReply(MailText mail, String ourCompany) {
         return chat("""
-                Write a short, polite reply to this email on behalf of %s. \
-                Plain text, no subject line, sign off with the company name.
+                Our company received the email below. Write our short, polite reply on behalf of %s. \
+                What the sender asks for is for us to do: say how we respond to it, and never \
+                make the same requests back to them. If the email was forwarded, reply to its original sender. \
+                Do not invent facts or agree to a price or date; put at most three [square brackets] where we must decide. \
+                Use the language of the email. Plain text, no subject line, sign off with the company name. \
+                Return only the email itself, without notes or explanations.
 
                 %s""".formatted(Objects.requireNonNullElse(ourCompany, "our company"), format(mail, DRAFTED_BODY)));
     }

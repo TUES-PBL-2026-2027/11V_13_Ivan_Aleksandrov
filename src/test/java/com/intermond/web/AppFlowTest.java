@@ -53,12 +53,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
 
 /** The tabs from sync to saved data: real pages, security and database; only Microsoft and Claude are faked. */
 @Import(TestcontainersConfiguration.class)
@@ -288,6 +291,15 @@ class AppFlowTest {
 
         web.perform(get("/mail").param("id", ID).with(user("oid-ivan")))
                 .andExpect(content().string(containsString("Sign out and in again")));
+    }
+
+    @Test
+    void emailDeletedInOutlook_isExplained() throws Exception {
+        when(mailbox.message("oid-ivan", ID)).thenThrow(
+                HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Not Found", new HttpHeaders(), null, null));
+
+        web.perform(get("/mail").param("id", ID).with(user("oid-ivan")))
+                .andExpect(content().string(containsString("deleted or moved in Outlook")));
     }
 
     @Test

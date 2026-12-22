@@ -10,6 +10,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 
 /** Explains failures inside the dialog that asked for them. */
@@ -21,6 +22,11 @@ public class DialogErrors {
     @ExceptionHandler(NotSignedInException.class)
     String signInAgain(Model model) {
         return message(model, "Sign out and in again to read this email.");
+    }
+
+    @ExceptionHandler(HttpClientErrorException.NotFound.class)
+    String deletedInOutlook(Model model) {
+        return message(model, "This email was deleted or moved in Outlook.");
     }
 
     @ExceptionHandler(RestClientException.class)
