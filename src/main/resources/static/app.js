@@ -37,11 +37,12 @@ document.querySelector('[data-chat]')?.addEventListener('submit', async (e) => {
   const log = document.getElementById('chat-log');
   const text = form.prompt.value.trim();
   if (!text) return;
+  const body = new FormData(form); // before the text box is cleared
   log.insertAdjacentHTML('beforeend', '<div class="card"><b>You</b><pre class="reply"></pre></div>');
   log.lastElementChild.querySelector('pre').textContent = text;
   form.prompt.value = '';
   log.insertAdjacentHTML('beforeend', '<div class="muted">Thinking…</div>');
-  const res = await fetch('/prompt', { method: 'POST', body: new FormData(form) });
+  const res = await fetch('/prompt', { method: 'POST', body });
   log.lastElementChild.remove();
   log.insertAdjacentHTML('beforeend', await res.text());
   log.lastElementChild.scrollIntoView();

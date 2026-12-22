@@ -1,0 +1,9 @@
+<details open data-group xmlns:th="http://www.thymeleaf.org" th:fragment="group(group, path)">
+  <summary th:text="${group.name}"></summary>
+  <th:block th:each="child : ${group.groups}">
+    <details th:replace="~{zeron_group :: group(${child}, ${path + '/' + child.name})}"></details>
+  </th:block>
+  <ul th:unless="${group.reports.isEmpty()}">
+    <li th:each="report : ${group.reports}"><button type="button" class="linkbtn leaf" th:data-node="${path + '/' + report}" th:data-text="${report.toLowerCase()}" th:text="${report}"></button></li>
+  </ul>
+</details>

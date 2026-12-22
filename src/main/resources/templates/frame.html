@@ -4,9 +4,11 @@
   <h1 th:text="|Hello, ${userName}|">Hello</h1>
   <span>
     <nav class="tabs">
+      <a class="tab" th:classappend="${active == 'zeron'} ? 'active'" href="/zeron">Zeron</a>
       <a class="tab" th:classappend="${active == 'mail'} ? 'active'" href="/">Mail</a>
       <a class="tab" th:classappend="${active == 'files'} ? 'active'" href="/files">Files</a>
     </nav>
+    <button type="button" id="chat-toggle">AI chat</button>
     <button class="linkbtn" data-open="/pending" th:text="|Pending (${pendingCount})|">Pending</button>
     <form method="post" th:action="@{/logout}" style="display:inline"><button class="linkbtn">Sign out</button></form>
   </span>
@@ -18,6 +20,13 @@
 
 <th:block th:replace="${tab}"></th:block>
 
+<aside id="chat" class="chat">
+  <h3>AI chat</h3>
+  <div id="chat-log"></div>
+  <form method="post" th:action="@{/prompt}" data-chat>
+    <textarea name="prompt" rows="4" maxlength="10000"></textarea><button>Send</button>
+  </form>
+</aside>
 <dialog id="main-dialog"><div id="dialog-body"></div></dialog>
 <dialog id="company-dialog">
   <form method="post" th:action="@{/settings/company}">

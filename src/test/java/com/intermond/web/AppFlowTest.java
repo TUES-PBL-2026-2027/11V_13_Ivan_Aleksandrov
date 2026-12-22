@@ -118,7 +118,7 @@ class AppFlowTest {
         String page = web.perform(get("/").with(user("oid-ivan"))).andReturn().getResponse().getContentAsString();
 
         assertThat(page).containsOnlyOnce("Hello, Ivan").containsOnlyOnce("Latest Outlook messages")
-                .containsOnlyOnce("id=\"main-dialog\"").containsOnlyOnce("</html>").startsWith("<!doctype html>");
+                .containsOnlyOnce("id=\"main-dialog\"").containsOnlyOnce("id=\"chat\"").containsOnlyOnce("</html>").startsWith("<!doctype html>");
     }
 
     @Test
@@ -266,6 +266,25 @@ class AppFlowTest {
         when(syncs.hasFailed(Type.FILES, "oid-ivan")).thenReturn(true);
         web.perform(get("/files").with(user("oid-ivan")))
                 .andExpect(content().string(containsString("The last sync failed")));
+    }
+
+    @Test
+    void zeron_showsTheMenuAndAReport() throws Exception {
+        web.perform(get("/zeron").with(user("oid-ivan"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-node=\"Справки/Счетоводство/Синтетична ОВ\"")))
+                .andExpect(content().string(containsString("data-text=\"синтетична ов\"")));
+        web.perform(get("/zeron/node").param("path", "Справки/Документи/<b>").with(user("oid-ivan")))
+                .andExpect(content().string(containsString("&lt;b&gt;, позиция 5")));
+    }
+
+    @Test
+    void chat_showsTheAnswerOrTheFailure() throws Exception {
+        when(analyzer.chat("hi")).thenReturn("<i>hello</i>").thenThrow(new AiException("overloaded"));
+
+        web.perform(post("/prompt").param("prompt", "hi").with(user("oid-ivan")).with(csrf()))
+                .andExpect(content().string(containsString("&lt;i&gt;hello")));
+        web.perform(post("/prompt").param("prompt", "hi").with(user("oid-ivan")).with(csrf()))
+                .andExpect(content().string(containsString("The AI did not answer")));
     }
 
     @Test

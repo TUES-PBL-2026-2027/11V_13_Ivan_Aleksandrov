@@ -1,0 +1,6 @@
+<h2 xmlns:th="http://www.thymeleaf.org" th:text="${table.title}"></h2>
+<p class="muted" xmlns:th="http://www.thymeleaf.org" th:text="${path}"></p>
+<table class="data" xmlns:th="http://www.thymeleaf.org">
+  <thead><tr><th th:each="column : ${table.columns}" th:text="${column}"></th></tr></thead>
+  <tbody><tr th:each="row : ${table.rows}"><td th:each="value : ${row}" th:text="${value}"></td></tr></tbody>
+</table>

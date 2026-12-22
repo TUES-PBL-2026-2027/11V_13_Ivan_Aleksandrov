@@ -251,7 +251,7 @@ imagePullSecret).
     Sync runs only from "Sync now" until phase 8. Flyway V3 adds files.name.
  8. Webhooks: notification endpoint, debounce, subscriptions, scheduled renew/safety sync. DONE.
     Sign-in now also syncs files, so sync_state.needs_sync is no longer used.
- 9. Zeron tab + AI chat with rate limit.
+ 9. Zeron tab (sample data) + AI chat, 20 messages per hour and user. DONE.
 10. Docker: multi-stage Dockerfile, .dockerignore, non-root, compose files.
 11. Kubernetes manifests, deploy by hand, check persistence (delete the db pod).
 12. CI/CD: image + deploy jobs, self-hosted runner, end-to-end push test.
