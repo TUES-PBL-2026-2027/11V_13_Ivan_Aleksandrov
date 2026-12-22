@@ -1,0 +1,12 @@
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{app :: frame(~{::section})}">
+<section>
+  <h3>Latest Outlook messages</h3>
+  <p class="muted" data-loading th:if="${syncing}">Reading your emails…</p>
+  <div class="card" th:each="mail : ${mails}">
+    <button class="linkbtn" th:data-open="@{/mail(id=${mail.id})}" th:text="${mail.subject}"></button>
+    <span class="tag" th:text="${mail.kind.name().toLowerCase()}"></span>
+    <p th:text="${mail.preview}"></p>
+  </div>
+  <p class="muted" th:if="${mails.isEmpty() and !syncing}">No emails.</p>
+</section>
+</html>

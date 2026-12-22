@@ -1,0 +1,7 @@
+<h2>Pending confirmation</h2>
+<div class="card todo" xmlns:th="http://www.thymeleaf.org" th:each="mail : ${mails}">
+  <div><b th:text="${mail.subject}"></b><span class="tag" th:text="${mail.kind.name().toLowerCase()}"></span></div>
+  <button class="icon ok" th:data-open="@{/mail(id=${mail.id})}">Confirm</button>
+</div>
+<p class="muted" xmlns:th="http://www.thymeleaf.org" th:if="${mails.isEmpty()}">Nothing waiting for confirmation.</p>
+<p><button type="button" data-close>Close</button></p>

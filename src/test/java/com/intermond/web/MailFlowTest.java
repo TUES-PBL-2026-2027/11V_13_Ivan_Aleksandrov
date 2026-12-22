@@ -1,0 +1,158 @@
+package com.intermond.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.intermond.TestcontainersConfiguration;
+import com.intermond.domain.LoadData;
+import com.intermond.domain.MailKind;
+import com.intermond.domain.MailMessage;
+import com.intermond.domain.MailText;
+import com.intermond.port.AiAnalyzer;
+import com.intermond.port.MailClient;
+import com.intermond.port.NotSignedInException;
+import com.intermond.service.MailSyncService;
+import com.intermond.service.UserService;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.annotation.Transactional;
+
+/** The Mail tab from sync to saved data: real pages, security and database; only Outlook and Claude are faked. */
+@Import(TestcontainersConfiguration.class)
+@SpringBootTest(properties = {"CLIENT_ID=test-client", "CLIENT_SECRET=test-secret", "TENANT_ID=test-tenant",
+        "ANTHROPIC_API_KEY=test-key"})
+@AutoConfigureMockMvc
+@Transactional
+class MailFlowTest {
+
+    private static final String ID = "AAMk/a+b=";
+
+    @Autowired
+    private MockMvc web;
+    @Autowired
+    private MailSyncService mailSync;
+    @Autowired
+    private UserService users;
+    @Autowired
+    private JdbcTemplate sql;
+    @MockitoBean
+    private MailClient mailbox;
+    @MockitoBean
+    private AiAnalyzer analyzer;
+
+    @BeforeEach
+    void syncOneLoadEmail() {
+        MailMessage mail = new MailMessage(ID, "c1", OffsetDateTime.parse("2026-12-22T10:00:00Z"),
+                new MailText("Load to Berlin", "<b>1200 kg</b>"));
+        when(mailbox.inbox(any(), anyInt())).thenReturn(List.of(mail));
+        when(mailbox.message("oid-ivan", ID)).thenReturn(mail);
+        when(mailbox.replies("oid-ivan", "c1")).thenReturn(List.of(new MailMessage("r1", "c1",
+                OffsetDateTime.parse("2026-12-22T11:30:00Z"), new MailText("Re", "We can do it"))));
+        when(analyzer.classify(any(), any())).thenReturn(MailKind.LOAD);
+        when(analyzer.extractLoad(any(), any()))
+                .thenReturn(new LoadData("Acme", "Sofia", "Berlin", new BigDecimal("1200")));
+        users.recordSignIn("oid-ivan", "Ivan");
+        users.recordSignIn("oid-other", "Other");
+        mailSync.sync("oid-ivan");
+    }
+
+    @Test
+    void inbox_listsAnalysedEmailsInsideTheFrame() throws Exception {
+        web.perform(get("/").with(user("oid-ivan"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Hello, Ivan")))
+                .andExpect(content().string(containsString("Load to Berlin")))
+                .andExpect(content().string(containsString("/mail?id=AAMk/a%2Bb%3D")))
+                .andExpect(content().string(containsString("&lt;b&gt;1200 kg")))
+                .andExpect(content().string(containsString("/static/app.js")))
+                .andExpect(content().string(containsString("name=\"_csrf\"")));
+        web.perform(get("/").with(user("oid-other")))
+                .andExpect(content().string(not(containsString("Load to Berlin"))));
+    }
+
+    @Test
+    void openedEmail_showsRepliesAndTheValuesToConfirm() throws Exception {
+        web.perform(get("/mail").param("id", ID).with(user("oid-ivan"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("We can do it")))
+                .andExpect(content().string(containsString("22.12.2026 11:30 UTC")))
+                .andExpect(content().string(containsString("value=\"Sofia\"")))
+                .andExpect(content().string(containsString("New company, will be registered")))
+                .andExpect(content().string(not(containsString("name=\"amount\""))));
+    }
+
+    @Test
+    void closedDialog_keepsTypedValues_untilConfirmed() throws Exception {
+        web.perform(post("/pending").param("mailId", ID).param("company", "Acme Ltd").param("origin", "Varna")
+                .with(user("oid-ivan")).with(csrf())).andExpect(status().isNoContent());
+        web.perform(post("/pending").param("mailId", ID).param("company", "Acme Ltd").param("origin", "Burgas")
+                .with(user("oid-ivan")).with(csrf())).andExpect(status().isNoContent());
+
+        web.perform(get("/pending").with(user("oid-ivan")))
+                .andExpect(content().string(containsString("Load to Berlin")));
+        web.perform(get("/mail").param("id", ID).with(user("oid-ivan")))
+                .andExpect(content().string(containsString("value=\"Burgas\"")));
+
+        web.perform(post("/confirm").param("mailId", ID).param("company", "Acme Ltd").param("newCompany", "Acme Ltd")
+                .param("origin", "Burgas").param("destination", "Berlin").param("loadKg", "")
+                .with(user("oid-ivan")).with(csrf()))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Saved")));
+
+        web.perform(get("/").with(user("oid-ivan")))
+                .andExpect(content().string(containsString("Pending (0)")));
+        assertThat(sql.queryForMap("select c.name, r.origin, r.load_kg, r.email_id "
+                + "from routes r join companies c on c.id = r.company_id"))
+                .containsAllEntriesOf(Map.of("name", "Acme Ltd", "origin", "Burgas", "email_id", ID))
+                .containsEntry("load_kg", null);
+    }
+
+    @Test
+    void invalidOrForeignConfirmations_areRejected() throws Exception {
+        web.perform(post("/confirm").param("mailId", ID).param("company", "Acme").param("loadKg", "-5")
+                .with(user("oid-ivan")).with(csrf())).andExpect(status().isBadRequest());
+        web.perform(post("/confirm").param("mailId", ID).param("company", "Acme")
+                .with(user("oid-other")).with(csrf())).andExpect(status().isNotFound());
+        web.perform(get("/mail").param("id", ID).with(user("oid-other"))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void lostMicrosoftToken_isExplained() throws Exception {
+        when(mailbox.message("oid-ivan", ID)).thenThrow(new NotSignedInException(null));
+
+        web.perform(get("/mail").param("id", ID).with(user("oid-ivan")))
+                .andExpect(content().string(containsString("Sign out and in again")));
+    }
+
+    @Test
+    void companyName_isSaved_andLoginPageNeedsNoFrame() throws Exception {
+        web.perform(post("/settings/company").param("name", " Intermond ").with(user("oid-ivan")).with(csrf()))
+                .andExpect(status().is3xxRedirection());
+        web.perform(get("/").with(user("oid-ivan")))
+                .andExpect(content().string(containsString("Our company: <span>Intermond</span>")));
+        web.perform(get("/login")).andExpect(status().isOk());
+    }
+
+    private static RequestPostProcessor user(String oid) {
+        return oidcLogin().idToken(token -> token.subject(oid).claim("name", "Ivan"));
+    }
+}

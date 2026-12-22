@@ -96,7 +96,7 @@ class RepositoryTest {
         email("middle", ivan, NOW.minusDays(1));
         email("someone-else", db.persist(new User("oid-other", "Other")), NOW.plusDays(1));
 
-        assertThat(emails.findByUserOrderByReceivedAtDesc(ivan, Limit.of(2)))
+        assertThat(emails.findByUserEntraOidOrderByReceivedAtDesc("oid-ivan", Limit.of(2)))
                 .extracting(Email::getId).containsExactly("new", "middle");
     }
 
@@ -125,7 +125,7 @@ class RepositoryTest {
         pending.save(new PendingConfirmation(email("m2", db.persist(new User("oid-other", "Other")), NOW), Map.of()));
         db.flush();
 
-        assertThat(pending.countByEmailUser(ivan)).isEqualTo(1);
+        assertThat(pending.countByEmailUserEntraOid("oid-ivan")).isEqualTo(1);
     }
 
     private Email email(String id, User user, OffsetDateTime receivedAt) {

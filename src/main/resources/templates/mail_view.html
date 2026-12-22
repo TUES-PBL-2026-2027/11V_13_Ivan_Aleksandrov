@@ -1,0 +1,30 @@
+<div class="mail-layout" xmlns:th="http://www.thymeleaf.org">
+  <article>
+    <h2 th:text="${conversation.message.text.subject}"></h2>
+    <div class="email-body" th:text="${conversation.message.text.body}"></div>
+    <div class="reply-box" th:each="reply : ${conversation.replies}">
+      <p class="muted" th:text="|Our reply, ${#temporals.format(reply.time, 'dd.MM.yyyy HH:mm')} UTC|"></p>
+      <div class="email-body" th:text="${reply.text.body}"></div>
+    </div>
+  </article>
+  <aside class="confirm" th:switch="${email.kind.name()}">
+    <p class="muted" th:case="'UNRELATED'">Nothing to confirm for this email.</p>
+    <th:block th:case="*">
+    <h3>Confirm data</h3>
+    <form method="post" th:action="@{/confirm}" data-confirm>
+      <input type="hidden" name="mailId" th:value="${email.id}">
+      <label>Company<input name="company" th:value="${values['company']}" required></label>
+      <label th:if="${email.kind.name() == 'INVOICE'}">Amount<input name="amount" type="number" min="0" step="0.01" th:value="${values['amount']}"></label>
+      <th:block th:if="${email.kind.name() == 'LOAD'}">
+      <label>Origin<input name="origin" th:value="${values['origin']}"></label>
+      <label>Destination<input name="destination" th:value="${values['destination']}"></label>
+      <label>Load (kg)<input name="loadKg" type="number" min="0" step="0.01" th:value="${values['loadKg']}"></label>
+      </th:block>
+      <fieldset th:if="${newCompany}"><legend class="muted">New company, will be registered</legend>
+        <label>Register as<input name="newCompany" th:value="${values['newCompany'] ?: values['company']}"></label></fieldset>
+      <button>OK</button>
+    </form>
+    </th:block>
+  </aside>
+</div>
+<p><button type="button" data-close>Close</button></p>

@@ -33,6 +33,10 @@ public class PendingConfirmation {
         this.data = Map.copyOf(data);
     }
 
+    public void replace(Map<String, String> data) {
+        this.data = Map.copyOf(data);
+    }
+
     public Email getEmail() {
         return email;
     }

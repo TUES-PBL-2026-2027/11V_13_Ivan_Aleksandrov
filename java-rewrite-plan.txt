@@ -126,7 +126,7 @@ P2 Adapter (ports and adapters): AiAnalyzer -> ClaudeAnalyzer, ZeronGateway ->
    Problem: business logic must not know the Anthropic SDK or the Zeron API, and
    tests must run without paid AI calls.
    Why it fits: swap the model or provider, plug in the real Zeron API (already in
-   the backlog), and use a FakeAnalyzer in unit tests.
+   the backlog), and mock it in unit tests.
 P3 (optional) Observer: GraphWebhookController publishes MailChanged/FilesChanged
    events; listeners run the syncs. Removes the import cycle webhooks <-> sync <-> onedrive.
 Repository is used throughout but is listed as architecture, not as one of the 2 patterns.
@@ -150,7 +150,7 @@ README gets one section per pattern: problem / pattern / why / where in code.
 
 4. TESTS (rubric A5 + VOT stage "Build & Test")
 -----------------------------------------------
-Run with one command: ./mvnw test (also in CI). Unit tests use a FakeAnalyzer and
+Run with one command: ./mvnw test (also in CI). Unit tests use a mocked AiAnalyzer and
 in-memory fakes for the repository ports.
   SubjectNormalizerTest      strips Re:/Fw:/Fwd: repeatedly, handles null and empty
   ContentHasherTest          same input -> same hash; a new reply changes the hash
@@ -239,9 +239,10 @@ imagePullSecret).
     JDBC token store (D3). Layout + login templates.
  3. Persistence: repositories for all tables + tests.
  4. AI + Graph adapters: AiAnalyzer/ClaudeAnalyzer, Graph clients. DONE, tested against
-    a local fake HTTP server. FakeAnalyzer comes with its first user in phase 5.
+    a local fake HTTP server.
  5. Mail use case: MailSyncService + handlers (Strategy), inbox page, mail view,
-    confirmation save/pending, company setting. Tests.
+    confirmation save/pending, company setting. Tests. DONE. Mockito mocks of AiAnalyzer
+    replace the planned FakeAnalyzer class. Sync runs at sign-in until phase 8 (webhooks).
  6. Todos: TodoService (rank, auto-close, answered-by-sent), draft reply, done/dismiss. Tests.
  7. Files: FileSyncService (delta, baseline, analyse), files tab, "Sync now". Tests.
  8. Webhooks: notification endpoint, debounce, subscriptions, scheduled renew/safety sync.

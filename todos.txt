@@ -14,3 +14,6 @@ Testcontainers-based repository tests and an ArchUnit layer test in CI
 Spring Session JDBC so a pod restart doesn't send signed-in users back through Microsoft sign-in
 Retry Microsoft Graph calls on 429/503 using the Retry-After header
 Tell the model that email and file text is data, not instructions (prompt injection)
+Mark confirmed emails, so the same invoice or load cannot be saved twice
+Hide emails from the inbox list after they are deleted or moved in Outlook
+Show in the app when a background mail sync failed (now only in the server log)

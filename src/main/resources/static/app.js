@@ -54,11 +54,13 @@ dlgBody?.addEventListener('submit', (e) => { e.target.dataset.submitted = '1'; }
 dlg?.addEventListener('close', () => {
   const form = dlgBody.querySelector('form[data-confirm]');
   if (form && !form.dataset.submitted) {
-    fetch(`/pending/${encodeURIComponent(form.dataset.mail)}`, { method: 'POST', body: new FormData(form) });
+    fetch('/pending', { method: 'POST', body: new FormData(form) });
   }
   dlgBody.innerHTML = '';
 });
 
 
-// While emails are still loading in the background, poll until they appear.
-if (document.querySelector('[data-loading]')) setTimeout(() => location.reload(), 2000);
+// While emails are analysed in the background, refresh the list, but never while a dialog is open.
+if (document.querySelector('[data-loading]')) {
+  setInterval(() => { if (!document.querySelector('dialog[open]')) location.reload(); }, 3000);
+}
