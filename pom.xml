@@ -15,8 +15,14 @@
 	<description>AI assistant for freight forwarders: mail, OneDrive files and todos in one place</description>
 	<properties>
 		<java.version>17</java.version>
+		<anthropic.version>3.26.0</anthropic.version>
 	</properties>
 	<dependencies>
+		<dependency>
+			<groupId>com.anthropic</groupId>
+			<artifactId>anthropic-java</artifactId>
+			<version>${anthropic.version}</version>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>

@@ -81,8 +81,9 @@ com.intermond
                    ZeronGateway
   repository/      Spring Data JPA interfaces (narrow, only the methods used)
   infrastructure/  Implementations, the only place with HTTP:
-                   graph/GraphRestClient (implements the 3 Graph ports)
-                   ai/ClaudeAnalyzer (tool schemas + prompts from ai.py)
+                   graph/ GraphMailClient, GraphDriveClient, GraphSubscriptionClient
+                   (one per port; share GraphApi for HTTP and GraphTokens for tokens)
+                   ai/ClaudeAnalyzer (prompts from ai.py; answer schemas come from Java records)
                    zeron/MockZeronGateway (the tree + random rows from mock_zeron.py)
   config/          SecurityConfig, AppProperties (@ConfigurationProperties),
                    SchedulingConfig
@@ -237,7 +238,8 @@ imagePullSecret).
  2. Auth: Entra login/logout via Spring Security, users table upsert on sign-in,
     JDBC token store (D3). Layout + login templates.
  3. Persistence: repositories for all tables + tests.
- 4. AI + Graph adapters: AiAnalyzer/ClaudeAnalyzer, GraphRestClient, FakeAnalyzer.
+ 4. AI + Graph adapters: AiAnalyzer/ClaudeAnalyzer, Graph clients. DONE, tested against
+    a local fake HTTP server. FakeAnalyzer comes with its first user in phase 5.
  5. Mail use case: MailSyncService + handlers (Strategy), inbox page, mail view,
     confirmation save/pending, company setting. Tests.
  6. Todos: TodoService (rank, auto-close, answered-by-sent), draft reply, done/dismiss. Tests.

@@ -12,3 +12,5 @@ Migrate the database to the designed schema in docs/intermond-database.pdf (user
 Staging as a second Kubernetes namespace (intermond-staging) deployed from a release branch
 Testcontainers-based repository tests and an ArchUnit layer test in CI
 Spring Session JDBC so a pod restart doesn't send signed-in users back through Microsoft sign-in
+Retry Microsoft Graph calls on 429/503 using the Retry-After header
+Tell the model that email and file text is data, not instructions (prompt injection)
