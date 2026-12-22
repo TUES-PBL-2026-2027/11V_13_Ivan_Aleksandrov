@@ -2,6 +2,8 @@ package com.intermond.web;
 
 import com.intermond.port.AiException;
 import com.intermond.service.ChatService;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class ChatController {
 
     private static final Logger log = LoggerFactory.getLogger(ChatController.class);
+    /** In characters, as in the text box. Longer prompts cost too much. */
+    private static final int MAX_PROMPT = 10_000;
 
     private final ChatService chat;
 
@@ -24,7 +28,8 @@ public class ChatController {
     }
 
     @PostMapping("/prompt")
-    public String prompt(@AuthenticationPrincipal OidcUser user, @RequestParam String prompt, Model model) {
+    public String prompt(@AuthenticationPrincipal OidcUser user,
+            @RequestParam @NotBlank @Size(max = MAX_PROMPT) String prompt, Model model) {
         return reply(model, chat.ask(user.getName(), prompt));
     }
 

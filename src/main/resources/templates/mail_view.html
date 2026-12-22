@@ -23,7 +23,7 @@
       <label>Load (kg)<input name="loadKg" type="number" min="0" step="0.01" th:value="${values['loadKg']}"></label>
       </th:block>
       <fieldset th:if="${newCompany}"><legend class="muted">New company, will be registered</legend>
-        <label>Register as<input name="newCompany" th:value="${values['newCompany'] ?: values['company']}"></label></fieldset>
+        <label>Register as<input name="newCompany" placeholder="Same as Company" th:value="${values['newCompany']}"></label></fieldset>
       <button class="primary">OK</button>
       <p class="muted">Closed without OK, it waits in Pending.</p>
     </form>

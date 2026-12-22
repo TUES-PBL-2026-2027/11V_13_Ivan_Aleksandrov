@@ -15,3 +15,5 @@ Watch again by itself when the Cloudflare tunnel restarts with a new address (no
 Update docs/intermond-database.pdf: todos.status "dismissed", files.name, emails.confirmed, sync_state.needs_sync unused
 Refresh an open page when a webhook brings new emails or files
 Update docs/intermond-project.pdf and architecture.png, which still describe the Flask version
+Keep the same OneDrive file for two users (now the second sync takes it from the first)
+Show errors of full pages, such as /confirm, inside the app frame

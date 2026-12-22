@@ -77,7 +77,7 @@ public class ChangeNotificationService {
     }
 
     private boolean isGenuine(Change change) {
-        return StringUtils.hasText(clientState) && change.subscriptionId() != null && change.clientState() != null
+        return StringUtils.hasText(clientState) && change != null && change.subscriptionId() != null && change.clientState() != null
                 && MessageDigest.isEqual(clientState.getBytes(StandardCharsets.UTF_8),
                         change.clientState().getBytes(StandardCharsets.UTF_8));
     }

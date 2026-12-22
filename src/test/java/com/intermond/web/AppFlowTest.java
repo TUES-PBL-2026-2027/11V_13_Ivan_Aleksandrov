@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -353,6 +354,11 @@ class AppFlowTest {
                 .andExpect(content().string(containsString("&lt;i&gt;hello")));
         web.perform(post("/prompt").param("prompt", "hi").with(user("oid-ivan")).with(csrf()))
                 .andExpect(content().string(containsString("The AI did not answer")));
+        for (String refused : List.of(" ", "x".repeat(10_001))) {
+            web.perform(post("/prompt").param("prompt", refused).with(user("oid-ivan")).with(csrf()))
+                    .andExpect(status().isBadRequest());
+        }
+        verify(analyzer, times(2)).chat(any());
     }
 
     @Test
@@ -376,7 +382,7 @@ class AppFlowTest {
     }
 
     @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {"{not json | 400", "'' | 400", "[] | 400", "{} | 202", "{\"value\":[]} | 202",
+    @CsvSource(delimiter = '|', value = {"{not json | 400", "'' | 400", "[] | 400", "{} | 202", "{\"value\":[]} | 202", "{\"value\":[null]} | 202",
             "{\"value\":[{}]} | 202", "{\"value\":[{\"subscriptionId\":\"s1\",\"clientState\":\"guess\"}]} | 202"})
     void uselessNotifications_causeNoServerError(String body, int status) throws Exception {
         web.perform(post("/graph/notifications").contentType("application/json").content(body))

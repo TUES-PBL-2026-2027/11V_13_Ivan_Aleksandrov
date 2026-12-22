@@ -47,11 +47,13 @@ class ConfirmationServiceTest {
             "Sofia", "Berlin", new BigDecimal("1200"));
 
     @Test
-    void invoice_isStoredWithTheConfirmedAmount_notTheOneTheModelRead_andLeavesPending() {
+    void invoice_isStoredWithTheConfirmedAmount_notTheOneTheModelRead_andOnlyOnce() {
         email(MailKind.INVOICE, Map.of("amount", "10"));
         Company acme = new Company("Acme Ltd");
         when(companies.findOrRegister("Acme", "Acme Ltd")).thenReturn(acme);
+        when(emails.markConfirmed("m1")).thenReturn(1, 0);
 
+        service.confirm("oid", "m1", form);
         service.confirm("oid", "m1", form);
 
         verify(invoices).save(assertArg(invoice -> {
