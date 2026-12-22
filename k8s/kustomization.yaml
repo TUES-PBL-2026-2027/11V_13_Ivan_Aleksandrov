@@ -10,6 +10,7 @@ resources:
   - postgres-storage.yaml
   - postgres.yaml
   - web.yaml
+  - cloudflared.yaml
 images:
   - name: intermond
     newName: intermond-web

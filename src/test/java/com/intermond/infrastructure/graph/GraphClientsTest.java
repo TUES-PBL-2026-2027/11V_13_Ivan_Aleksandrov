@@ -11,6 +11,7 @@ import com.intermond.domain.MailMessage;
 import com.intermond.domain.WatchHandle;
 import com.intermond.infrastructure.FakeHttpServer;
 import com.intermond.port.FileUnavailableException;
+import com.intermond.port.SubscriptionException;
 import java.io.IOException;
 import java.time.OffsetDateTime;
 import org.junit.jupiter.api.AfterEach;
@@ -117,11 +118,25 @@ class GraphClientsTest {
     }
 
     @Test
+    void subscription_usesTheTunnelsCurrentAddress_andRefusalsAreTranslated() {
+        server.willReturn(200, "{\"hostname\":\"abc.trycloudflare.com\"}");
+        server.willReturn(400, "{}");
+        var client = new GraphSubscriptionClient(graph,
+                new NotificationAddress("https://old.test/hook", server.url() + "/quicktunnel"), "state");
+
+        assertThatThrownBy(() -> client.create("oid", "me/drive/root", "updated", EXPIRY))
+                .isInstanceOf(SubscriptionException.class);
+        assertThat(server.requests.get(1).body())
+                .contains("\"notificationUrl\":\"https://abc.trycloudflare.com/graph/notifications\"");
+    }
+
+    @Test
     void subscriptions_areCreatedAndRenewed() {
         String confirmed = "{\"id\":\"s1\",\"expirationDateTime\":\"2026-12-24T10:00:00Z\"}";
         server.willReturn(201, confirmed);
         server.willReturn(200, confirmed);
-        var client = new GraphSubscriptionClient(graph, "https://example.test/hook", "state");
+        var client = new GraphSubscriptionClient(graph,
+                new NotificationAddress("https://example.test/hook", ""), "state");
 
         assertThat(client.create("oid", "me/drive/root", "updated", EXPIRY)).isEqualTo(new WatchHandle("s1", EXPIRY));
         assertThat(client.renew("oid", "s1", EXPIRY)).isEqualTo(new WatchHandle("s1", EXPIRY));

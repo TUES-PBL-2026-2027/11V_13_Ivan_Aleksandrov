@@ -7,7 +7,7 @@ import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
-/** Where a user's OneDrive sync stopped, and whether a webhook arrived while they were signed out. */
+/** Where a user's OneDrive sync stopped. */
 @Entity
 @Table(name = "sync_state")
 public class SyncState {
@@ -20,8 +20,6 @@ public class SyncState {
     private User user;
 
     private String onedriveDelta;
-
-    private boolean needsSync;
 
     protected SyncState() {
     }
@@ -36,13 +34,5 @@ public class SyncState {
 
     public void setOnedriveDelta(String onedriveDelta) {
         this.onedriveDelta = onedriveDelta;
-    }
-
-    public boolean isNeedsSync() {
-        return needsSync;
-    }
-
-    public void setNeedsSync(boolean needsSync) {
-        this.needsSync = needsSync;
     }
 }

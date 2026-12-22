@@ -1,5 +1,6 @@
 package com.intermond.web;
 
+import com.intermond.service.SubscriptionService;
 import com.intermond.service.SyncCoordinator;
 import com.intermond.service.UserService;
 import jakarta.servlet.ServletException;
@@ -11,16 +12,19 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
-/** Records the user after a successful Microsoft sign-in and starts reading their mail, then continues to the page they asked for. */
+/** Records the user after a successful Microsoft sign-in and starts reading and watching their data, then continues to the page they asked for. */
 @Component
 public class SignInSuccessHandler extends SavedRequestAwareAuthenticationSuccessHandler {
 
     private final UserService userService;
     private final SyncCoordinator syncs;
+    private final SubscriptionService subscriptions;
 
-    public SignInSuccessHandler(UserService userService, SyncCoordinator syncs) {
+    public SignInSuccessHandler(UserService userService, SyncCoordinator syncs,
+            SubscriptionService subscriptions) {
         this.userService = userService;
         this.syncs = syncs;
+        this.subscriptions = subscriptions;
     }
 
     @Override
@@ -29,6 +33,8 @@ public class SignInSuccessHandler extends SavedRequestAwareAuthenticationSuccess
         OidcUser user = (OidcUser) authentication.getPrincipal();
         userService.recordSignIn(user.getName(), displayName(user));
         syncs.requestMailSync(user.getName(), MailController.PAGE_SIZE);
+        syncs.requestFileSync(user.getName());
+        subscriptions.watch(user.getName());
         super.onAuthenticationSuccess(request, response, authentication);
     }
 

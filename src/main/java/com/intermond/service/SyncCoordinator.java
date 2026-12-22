@@ -1,11 +1,13 @@
 package com.intermond.service;
 
+import com.intermond.port.NotSignedInException;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Component;
 
@@ -28,7 +30,8 @@ public class SyncCoordinator {
     /** Inbox size to read again (unused for files), for requests that arrived during a sync. */
     private final Map<Job, Integer> rerun = new HashMap<>();
 
-    public SyncCoordinator(MailSyncService mailSync, FileSyncService fileSync, TaskExecutor executor) {
+    public SyncCoordinator(MailSyncService mailSync, FileSyncService fileSync,
+            @Qualifier("applicationTaskExecutor") TaskExecutor executor) {
         this.mailSync = mailSync;
         this.fileSync = fileSync;
         this.executor = executor;
@@ -76,6 +79,9 @@ public class SyncCoordinator {
                 case FILES -> fileSync.sync(job.entraOid());
             }
             return true;
+        } catch (NotSignedInException e) {
+            log.info("{} sync skipped until the user signs in again", job.type());
+            return false;
         } catch (RuntimeException e) {
             log.error("{} sync failed", job.type(), e);
             return false;

@@ -5,6 +5,8 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -54,7 +56,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** The tabs from sync to saved data: real pages, security and database; only Microsoft and Claude are faked. */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(properties = {"CLIENT_ID=test-client", "CLIENT_SECRET=test-secret", "TENANT_ID=test-tenant",
-        "ANTHROPIC_API_KEY=test-key"})
+        "ANTHROPIC_API_KEY=test-key", "GRAPH_CLIENT_STATE=shared-secret"})
 @AutoConfigureMockMvc
 @Transactional
 class AppFlowTest {
@@ -264,6 +266,26 @@ class AppFlowTest {
         when(syncs.hasFailed(Type.FILES, "oid-ivan")).thenReturn(true);
         web.perform(get("/files").with(user("oid-ivan")))
                 .andExpect(content().string(containsString("The last sync failed")));
+    }
+
+    @Test
+    void microsoftsAddressCheck_isEchoedAsPlainText_withoutSignIn() throws Exception {
+        web.perform(post("/graph/notifications").param("validationToken", "<b>token</b>"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/plain"))
+                .andExpect(content().string("<b>token</b>"));
+    }
+
+    @Test
+    void notification_isAcceptedAndSyncsAfterTheDebounce() throws Exception {
+        sql.update("insert into subscriptions (id, user_id, resource, expires_at) "
+                + "select 's1', id, 'me/drive/root', now() from users where entra_oid = 'oid-ivan'");
+
+        web.perform(post("/graph/notifications").contentType("application/json")
+                        .content("{\"value\":[{\"subscriptionId\":\"s1\",\"clientState\":\"shared-secret\",\"x\":1}]}"))
+                .andExpect(status().isAccepted());
+        verify(syncs, never()).requestFileSync(any());
+        verify(syncs, timeout(10_000)).requestFileSync("oid-ivan");
     }
 
     private static RequestPostProcessor user(String oid) {

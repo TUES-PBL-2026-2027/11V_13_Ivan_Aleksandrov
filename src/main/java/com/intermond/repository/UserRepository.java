@@ -1,12 +1,15 @@
 package com.intermond.repository;
 
 import com.intermond.domain.User;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.repository.Repository;
 
 public interface UserRepository extends Repository<User, Integer> {
 
     Optional<User> findByEntraOid(String entraOid);
+
+    List<User> findAll();
 
     User save(User user);
 }

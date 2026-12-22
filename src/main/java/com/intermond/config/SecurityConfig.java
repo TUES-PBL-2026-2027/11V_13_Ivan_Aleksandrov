@@ -1,5 +1,6 @@
 package com.intermond.config;
 
+import com.intermond.web.GraphWebhookController;
 import com.intermond.web.SignInSuccessHandler;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -21,8 +22,10 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http, SignInSuccessHandler onSignIn,
             @Value("${intermond.entra-logout-uri}") String entraLogoutUri) throws Exception {
         http.authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/static/**", "/actuator/health/**").permitAll()
+                        .requestMatchers("/login", "/static/**", "/actuator/health/**", GraphWebhookController.PATH).permitAll()
                         .anyRequest().authenticated())
+                // Microsoft has no CSRF token; its calls are checked by the shared client state instead.
+                .csrf(csrf -> csrf.ignoringRequestMatchers(GraphWebhookController.PATH))
                 .oauth2Login(login -> login.loginPage("/login").successHandler(onSignIn))
                 .logout(logout -> logout.logoutSuccessHandler(entraLogout(entraLogoutUri)));
         return http.build();

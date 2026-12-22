@@ -42,7 +42,9 @@ D5 Registry: Docker Hub (repo variable DOCKERHUB_USERNAME, repo secret DOCKERHUB
 D6 Cluster: Docker Desktop Kubernetes. Minikube adds addons (ingress, dashboard,
    metrics-server) and version switching, but needs its own image loading and
    "minikube tunnel"; nothing in the rubric needs that.
-D7 cloudflared runs as its own Deployment in the cluster (added in phase 8, with the webhooks).
+D7 cloudflared runs as its own Deployment in the cluster (phase 8). It is a free quick tunnel, as
+   interfreight.cloud is not on Cloudflare: the address changes at every start and the app asks
+   cloudflared for it. The Hetzner servers have a domain and use a fixed NOTIFICATION_URL instead.
 D8 Caddy: only in docker-compose.prod.yml for the Hetzner VPS.
 Local dev: "docker compose up -d db" runs only Postgres (on POSTGRES_PORT); the app
 reads .env directly (spring.config.import). The compose project is named "intermond",
@@ -199,7 +201,7 @@ Test names say what they check, e.g. savesInvoice_registersNewCompany_whenNameUn
                             ConfigMap + Secret, resource requests/limits
   web-service.yaml          NodePort (e.g. 30080) -> container 8080
   kustomization.yaml        lists the files; CI sets the image tag here
-  (D7, phase 8) cloudflared-deployment.yaml, tunnel token in a Secret
+  (D7, phase 8) cloudflared.yaml, quick tunnel, no token needed
 Entra app registration: add redirect URI http://localhost:30080/login/oauth2/code/entra
 (your step in the Azure portal).
 
@@ -247,7 +249,8 @@ imagePullSecret).
     done/dismiss). Tests. DONE. Flyway V2 adds the status "dismissed".
  7. Files: FileSyncService (delta, baseline, analyse), files tab, "Sync now". Tests. DONE.
     Sync runs only from "Sync now" until phase 8. Flyway V3 adds files.name.
- 8. Webhooks: notification endpoint, debounce, subscriptions, scheduled renew/safety sync.
+ 8. Webhooks: notification endpoint, debounce, subscriptions, scheduled renew/safety sync. DONE.
+    Sign-in now also syncs files, so sync_state.needs_sync is no longer used.
  9. Zeron tab + AI chat with rate limit.
 10. Docker: multi-stage Dockerfile, .dockerignore, non-root, compose files.
 11. Kubernetes manifests, deploy by hand, check persistence (delete the db pod).

@@ -1,0 +1,43 @@
+# Free Cloudflare quick tunnel: gives the cluster a public https address, so Microsoft can report changes.
+# The address changes at every start; the app asks for it on /quicktunnel (TUNNEL_INFO_URL in the ConfigMap).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cloudflared
+  template:
+    metadata:
+      labels:
+        app: cloudflared
+    spec:
+      containers:
+        - name: cloudflared
+          image: cloudflare/cloudflared:2026.12.2
+          args: [tunnel, --no-autoupdate, --metrics, "0.0.0.0:2000", --url, "http://web:8080"]
+          ports:
+            - containerPort: 2000
+          securityContext:
+            runAsNonRoot: true
+          readinessProbe:
+            httpGet: {path: /ready, port: 2000}
+          livenessProbe:   # 5 minutes, as a restart changes the public address
+            httpGet: {path: /ready, port: 2000}
+            periodSeconds: 30
+            failureThreshold: 10
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 128Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudflared
+spec:
+  selector:
+    app: cloudflared
+  ports:
+    - port: 2000
