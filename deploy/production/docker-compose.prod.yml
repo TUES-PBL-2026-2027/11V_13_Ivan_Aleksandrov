@@ -1,4 +1,5 @@
 # Production VPS: Caddy terminates HTTPS; the app is reachable only through it.
+# Paths are relative to the folder of the first -f file, the repository root.
 services:
   web:
     ports: !reset []
@@ -9,7 +10,7 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
+      - ./deploy/production/Caddyfile:/etc/caddy/Caddyfile
       - caddy_data:/data
     depends_on:
       - web

@@ -4,7 +4,7 @@ Retry "Not read" OneDrive files on later runs (delta never returns unchanged fil
 Replace MockZeronGateway with real Zeron API calls (menu and rows from Zeron)
 Chat: stream replies and keep history per session; the panel currently overlays content
 Zeron tree: remember open groups and last selected node across page loads
-Staging and production on Hetzner as two separate servers (phase 14 in java-rewrite-plan.txt)
+Staging and production on Hetzner as two separate servers (phase 14 in plan.txt)
 ArchUnit test in CI that enforces the layers
 Spring Session JDBC so a pod restart doesn't send signed-in users back through Microsoft sign-in
 Retry Microsoft Graph calls on 429/503 using the Retry-After header

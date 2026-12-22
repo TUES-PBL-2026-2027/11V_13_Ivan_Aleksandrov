@@ -53,7 +53,7 @@ jobs:
       - name: Deploy this commit's image
         shell: powershell   # on a Windows PC "bash" can resolve to WSL
         run: |
-          (Get-Content k8s/kustomization.yaml) -replace 'newName: .*', "newName: $env:IMAGE" -replace 'newTag: .*', "newTag: $env:GITHUB_SHA" | Set-Content k8s/kustomization.yaml
-          kubectl apply -k k8s
+          (Get-Content deploy/k8s/kustomization.yaml) -replace 'newName: .*', "newName: $env:IMAGE" -replace 'newTag: .*', "newTag: $env:GITHUB_SHA" | Set-Content deploy/k8s/kustomization.yaml
+          kubectl apply -k deploy/k8s
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           kubectl -n intermond rollout status deployment/web --timeout=180s

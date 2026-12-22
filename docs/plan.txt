@@ -9,7 +9,7 @@ and so it also delivers the DB design in docs/intermond-database.pdf and the OOP
 design in docs/intermond-project.pdf (section 8).
 
 Scope rule (CLAUDE.md "as little code as possible"): port the existing features
-1:1. No new product features. Anything new goes to todos.txt.
+1:1. No new product features. Anything new goes to docs/todos.txt.
 
 
 0. DECISIONS (confirmed 2026-12-18)
@@ -45,7 +45,7 @@ D6 Cluster: Docker Desktop Kubernetes. Minikube adds addons (ingress, dashboard,
 D7 cloudflared runs as its own Deployment in the cluster (phase 8). It is a free quick tunnel, as
    interfreight.cloud is not on Cloudflare: the address changes at every start and the app asks
    cloudflared for it. The Hetzner servers have a domain and use a fixed NOTIFICATION_URL instead.
-D8 Caddy: only in docker-compose.prod.yml for the Hetzner VPS.
+D8 Caddy: only in deploy/production/docker-compose.prod.yml for the Hetzner VPS.
 Local dev: "docker compose up -d db" runs only Postgres (on POSTGRES_PORT); the app
 reads .env directly (spring.config.import). The compose project is named "intermond",
 so it does not clash with the Flask stack's "freightbrain" containers.
@@ -177,14 +177,14 @@ Test names say what they check, e.g. savesInvoice_registersNewCompany_whenNameUn
 - Dockerfile, multi-stage:
     stage 1 maven:3-eclipse-temurin-21 -> mvn -B package -DskipTests (tests run in CI)
     stage 2 eclipse-temurin:21-jre -> copy the jar only, non-root user (USER app), EXPOSE 8080
-- .dockerignore: target/, .git, .idea, .vscode, *.iml, .env, docs/, k8s/, the old Python files
+- .dockerignore: target/, .git, .idea, .vscode, *.iml, .env, docs/, deploy/, the old Python files
 - docker-compose.yml (local dev): services web + db (postgres:16 official image),
   custom network "intermond-net", named volume pgdata, db healthcheck,
   web depends_on db (service_healthy), env from .env
-- docker-compose.prod.yml (VPS): adds caddy (official caddy:2 image)
+- deploy/production/docker-compose.prod.yml (VPS): adds caddy (official caddy:2 image)
 
 
-6. KUBERNETES (VOT component 2, 25 pts) - folder k8s/, applied with kubectl apply -k k8s/
+6. KUBERNETES (VOT component 2, 25 pts) - folder deploy/k8s/, applied with kubectl apply -k deploy/k8s/
 -----------------------------------------------------------------------------------------
   namespace.yaml            namespace "intermond"
   configmap.yaml            REDIRECT_URI, NOTIFICATION_URL, CLAUDE_MODEL, INBOX_SIZE, DB host/name
@@ -213,7 +213,7 @@ Trigger: push to main (+ pull_request for build & test only).
   job image        (ubuntu-latest, needs build-test, main only): docker login to Docker Hub
                    with vars.DOCKERHUB_USERNAME / secrets.DOCKERHUB_TOKEN, build + push
                    <dockerhub-user>/intermond:${{ github.sha }} (+ :latest)
-  job deploy       (runs-on: self-hosted, needs image): kubectl apply -k k8s/,
+  job deploy       (runs-on: self-hosted, needs image): kubectl apply -k deploy/k8s/,
                    kubectl set image deployment/web web=<dockerhub-user>/intermond:${{ github.sha }},
                    kubectl rollout status deployment/web --timeout=120s
 Setup (yours, once): register the self-hosted runner on your PC; create a Docker Hub
@@ -259,7 +259,7 @@ imagePullSecret).
 14. Hetzner: staging + production (deferred until you say so). Follows docs/architecture.png
     and sections 4, 7 and 9 of docs/intermond-project.pdf:
     - Two Ubuntu servers, staging and production. Each is its own Compose project
-      (docker-compose.yml + docker-compose.prod.yml) with its own Caddy (HTTPS on 80/443),
+      (docker-compose.yml + deploy/production/docker-compose.prod.yml) with its own Caddy (HTTPS on 80/443),
       app, Postgres and .env. Only Caddy is public. Nothing is shared but the external
       services (Graph, Entra ID, Claude).
     - Same Docker image in both: servers pull the Docker Hub image tagged with the commit SHA

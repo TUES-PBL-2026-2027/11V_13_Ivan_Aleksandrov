@@ -1,6 +1,6 @@
 # Local stack: docker compose up -d --build   (app on http://localhost:8080)
 # Database only, for running the app with ./mvnw spring-boot:run: docker compose up -d db
-# Production VPS adds Caddy: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Production VPS adds Caddy: docker compose -f docker-compose.yml -f deploy/production/docker-compose.prod.yml up -d
 name: intermond
 
 services:

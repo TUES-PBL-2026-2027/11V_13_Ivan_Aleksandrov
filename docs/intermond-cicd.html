@@ -42,7 +42,7 @@
       <td>multi-stage <code>Dockerfile</code> (JDK за build, само JRE в крайния образ, потребител без root);
       вход в Docker Hub с токен</td><td><code>&lt;user&gt;/intermond:&lt;commit SHA&gt;</code> и <code>:latest</code></td></tr>
   <tr><td>3. deploy</td><td>self-hosted runner на компютъра на ученика (Windows, PowerShell)</td>
-      <td>записва SHA тага в <code>k8s/kustomization.yaml</code>, <code>kubectl apply -k k8s</code>,
+      <td>записва SHA тага в <code>deploy/k8s/kustomization.yaml</code>, <code>kubectl apply -k deploy/k8s</code>,
       <code>kubectl rollout status deployment/web</code></td><td>rolling update: новият Pod поема трафика,
       след като стане готов</td></tr>
 </table>
@@ -54,7 +54,7 @@
   <tr><td>DOCKERHUB_TOKEN</td><td>GitHub secret</td><td>настройки на хранилището</td><td>етап 2 (вход в Docker Hub)</td></tr>
   <tr><td>intermond-secrets</td><td>Kubernetes Secret</td><td>създава се веднъж от <code>.env</code>; не е в Git</td>
       <td>web (Entra, Claude, БД) и postgres (само потребител и парола)</td></tr>
-  <tr><td>intermond-config</td><td>Kubernetes ConfigMap</td><td><code>k8s/configmap.yaml</code></td><td>адрес, порт и име на базата</td></tr>
+  <tr><td>intermond-config</td><td>Kubernetes ConfigMap</td><td><code>deploy/k8s/configmap.yaml</code></td><td>адрес, порт и име на базата</td></tr>
 </table>
 </div>
 
@@ -116,7 +116,7 @@
   <rect class="box" x="30" y="300" width="225" height="140"/><rect class="head" x="30" y="300" width="225" height="24"/>
   <text class="ht" x="40" y="317">3. deploy (self-hosted runner)</text>
   <text class="t" x="40" y="344">Windows, run.cmd</text><text class="t" x="40" y="362">SHA таг в kustomization.yaml</text>
-  <text class="t" x="40" y="380">kubectl apply -k k8s</text><text class="t" x="40" y="398">kubectl rollout status</text>
+  <text class="t" x="40" y="380">kubectl apply -k deploy/k8s</text><text class="t" x="40" y="398">kubectl rollout status</text>
 
   <rect class="box" x="30" y="475" width="225" height="85"/><rect class="head" x="30" y="475" width="225" height="24"/>
   <text class="ht" x="40" y="492">Браузър</text>
@@ -171,13 +171,13 @@
 <h2>5. Продукция (Hetzner VPS)</h2>
 <p>Пайплайнът разгръща само в локалния Kubernetes клъстер, както изисква заданието. Продукционният сървър
 в Hetzner не е свързан с пайплайна и се обновява ръчно. За Java версията е подготвен
-<code>docker-compose.prod.yml</code>: добавя Caddy (HTTPS на портове 80/443) пред приложението,
+<code>deploy/production/docker-compose.prod.yml</code>: добавя Caddy (HTTPS на портове 80/443) пред приложението,
 което тогава не публикува собствен порт.</p>
 
 <h2>6. Демонстрация при защитата</h2>
 <table>
   <tr><th>Стъпка</th><th>Команда / действие</th><th>Какво се вижда</th></tr>
-  <tr><td>Промяна в кода</td><td>промяна на текста в <code>templates/app.html</code>, <code>git commit</code>, <code>git push</code></td><td>нов run в Actions</td></tr>
+  <tr><td>Промяна в кода</td><td>промяна на текста в <code>templates/frame.html</code>, <code>git commit</code>, <code>git push</code></td><td>нов run в Actions</td></tr>
   <tr><td>Пайплайн</td><td>раздел Actions в GitHub</td><td>build-test → image → deploy, всички зелени</td></tr>
   <tr><td>Rolling update</td><td><code>kubectl -n intermond get pods -w</code></td><td>нов Pod става Ready, старият спира</td></tr>
   <tr><td>Логове и среда</td><td><code>kubectl -n intermond logs deploy/web</code>, <code>describe pod</code>, <code>exec ... env</code></td><td>стартиране на Spring, стойности от ConfigMap и Secret</td></tr>
