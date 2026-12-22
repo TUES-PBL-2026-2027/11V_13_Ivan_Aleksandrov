@@ -16,6 +16,8 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.Set;
+import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +25,9 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Limit;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs the repositories against real Postgres 16 with the Flyway schema, so constraints and JSONB are exercised. */
 @DataJpaTest
@@ -41,6 +46,8 @@ class RepositoryTest {
     private EmailRepository emails;
     @Autowired
     private PendingConfirmationRepository pending;
+    @Autowired
+    private PostgreSQLContainer postgres;
 
     private User ivan;
 
@@ -67,6 +74,13 @@ class RepositoryTest {
         Company saved = companies.save(new Company("Trans Logistics OOD"));
 
         assertThat(companies.findByNameIgnoreCase("trans logistics ood")).contains(saved);
+    }
+
+    @Test
+    void cyrillicCompany_isFoundIgnoringCase() {
+        Company saved = companies.save(new Company("Транс Логистик ООД"));
+
+        assertThat(companies.findByNameIgnoreCase("ТРАНС ЛОГИСТИК оод")).contains(saved);
     }
 
     @Test
@@ -128,6 +142,25 @@ class RepositoryTest {
         db.flush();
 
         assertThat(pending.countByEmailUserEntraOid("oid-ivan")).isEqualTo(1);
+    }
+
+    @Test
+    void upgradeFromTheFirstSchema_keepsTodos_andAllowsDismissingThem() {
+        var fresh = new DriverManagerDataSource(postgres.getJdbcUrl() + "&currentSchema=upgrade",
+                postgres.getUsername(), postgres.getPassword());
+        FluentConfiguration flyway = Flyway.configure().dataSource(fresh);
+        JdbcTemplate sql = new JdbcTemplate(fresh);
+        flyway.target("1").load().migrate();
+        sql.update("insert into users (entra_oid, display_name) values ('oid', 'Ivan')");
+        sql.update("insert into emails (id, user_id, subject, kind, content_hash, received_at) "
+                + "select 'm1', id, 'Offer', 'load', 'hash', now() from users");
+        sql.update("insert into todos (email_id) values ('m1')");
+
+        flyway.target("latest").load().migrate();
+
+        assertThat(sql.update("update todos set status = 'dismissed' where status = 'open'")).isEqualTo(1);
+        assertThatThrownBy(() -> sql.update("update todos set status = 'lost'"))
+                .hasMessageContaining("todos_status_check");
     }
 
     private Email email(String id, User user, OffsetDateTime receivedAt) {

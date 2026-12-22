@@ -17,6 +17,8 @@ import java.time.OffsetDateTime;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.web.client.HttpClientErrorException;
 
 class GraphClientsTest {
@@ -128,6 +130,25 @@ class GraphClientsTest {
                 .isInstanceOf(SubscriptionException.class);
         assertThat(server.requests.get(1).body())
                 .contains("\"notificationUrl\":\"https://abc.trycloudflare.com/graph/notifications\"");
+    }
+
+    @Test
+    void unreachableTunnel_isARefusal_andMicrosoftIsNotAsked() throws IOException {
+        FakeHttpServer stopped = new FakeHttpServer();
+        stopped.close();
+        var client = new GraphSubscriptionClient(graph, new NotificationAddress("", stopped.url()), "state");
+
+        assertThatThrownBy(() -> client.create("oid", "me/drive/root", "updated", EXPIRY))
+                .isInstanceOf(SubscriptionException.class);
+        assertThat(server.requests).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"'', '', state, false", "https://a.test, '', ' ', false", "https://a.test, '', state, true",
+            "'', http://tunnel, state, true"})
+    void subscriptions_needAnAddressAndASecret(String fixedUrl, String tunnelUrl, String secret, boolean available) {
+        assertThat(new GraphSubscriptionClient(graph, new NotificationAddress(fixedUrl, tunnelUrl), secret)
+                .isAvailable()).isEqualTo(available);
     }
 
     @Test

@@ -1,7 +1,10 @@
 package com.intermond.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.lessThanOrEqualTo;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -14,6 +17,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -42,6 +46,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -139,6 +145,29 @@ class AppFlowTest {
                 .andExpect(content().string(not(containsString("Load more emails"))));
     }
 
+    @ParameterizedTest
+    @CsvSource({"-5, 10", "0, 10", "95, 100", "2147483647, 100"})
+    void emailCount_staysBetweenOnePageAndTheMaximum(String count, int wanted) throws Exception {
+        web.perform(post("/more").param("count", count).with(user("oid-ivan")).with(csrf()))
+                .andExpect(redirectedUrl("/?count=" + wanted + "#more"));
+        verify(syncs).requestMailSync("oid-ivan", wanted);
+
+        web.perform(get("/").param("count", count).with(user("oid-ivan")))
+                .andExpect(model().attribute("count", allOf(greaterThanOrEqualTo(10), lessThanOrEqualTo(100))));
+    }
+
+    @Test
+    void missingOrMalformedParameters_areBadRequests() throws Exception {
+        for (String address : List.of("/zeron/node", "/mail", "/?count=ten", "/todo/x/draft")) {
+            web.perform(get(address).with(user("oid-ivan"))).andExpect(status().isBadRequest());
+        }
+        for (String address : List.of("/more", "/more?count=ten", "/prompt", "/settings/company", "/pending")) {
+            web.perform(post(address).with(user("oid-ivan")).with(csrf())).andExpect(status().isBadRequest());
+        }
+        verify(syncs, never()).requestMailSync(any(), anyInt());
+        verify(analyzer, never()).chat(any());
+    }
+
     @Test
     void todo_isShownDraftedAndDismissed_andDoesNotComeBack() throws Exception {
         Integer id = sql.queryForObject("select id from todos where email_id = ?", Integer.class, ID);
@@ -221,6 +250,35 @@ class AppFlowTest {
         web.perform(post("/confirm").param("mailId", ID).param("company", "Acme")
                 .with(user("oid-other")).with(csrf())).andExpect(status().isNotFound());
         web.perform(get("/mail").param("id", ID).with(user("oid-other"))).andExpect(status().isNotFound());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"' ', 5", "Acme, five", "Acme, -0.01", "Acme, 1.234", "Acme, 12345678901"})
+    void invalidValues_areRejected_andNothingIsStored(String company, String loadKg) throws Exception {
+        web.perform(post("/confirm").param("mailId", ID).param("company", company).param("loadKg", loadKg)
+                .with(user("oid-ivan")).with(csrf())).andExpect(status().isBadRequest());
+
+        assertThat(sql.queryForObject("select count(*) from companies", Integer.class)).isZero();
+    }
+
+    @Test
+    void otherUsers_cannotSeeOrChangePendingItemsAndTodos() throws Exception {
+        Integer id = sql.queryForObject("select id from todos where email_id = ?", Integer.class, ID);
+        web.perform(post("/pending").param("mailId", ID).param("company", "Acme")
+                .with(user("oid-ivan")).with(csrf())).andExpect(status().isNoContent());
+
+        web.perform(get("/pending").with(user("oid-other"))).andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Load to Berlin"))));
+        web.perform(get("/").with(user("oid-other"))).andExpect(model().attribute("pendingCount", 0L));
+        web.perform(post("/pending").param("mailId", ID).param("company", "Changed")
+                .with(user("oid-other")).with(csrf())).andExpect(status().isNotFound());
+        web.perform(post("/todo/" + id + "/dismissed").with(user("oid-other")).with(csrf()))
+                .andExpect(status().isNotFound());
+        web.perform(get("/todo/" + id + "/draft").with(user("oid-other"))).andExpect(status().isNotFound());
+
+        verify(analyzer, never()).draftReply(any(), any());
+        web.perform(get("/").with(user("oid-ivan"))).andExpect(model().attribute("pendingCount", 1L))
+                .andExpect(content().string(containsString("due today")));
     }
 
     @Test
@@ -315,6 +373,14 @@ class AppFlowTest {
                 .andExpect(status().isAccepted());
         verify(syncs, never()).requestFileSync(any());
         verify(syncs, timeout(10_000)).requestFileSync("oid-ivan");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"{not json | 400", "'' | 400", "[] | 400", "{} | 202", "{\"value\":[]} | 202",
+            "{\"value\":[{}]} | 202", "{\"value\":[{\"subscriptionId\":\"s1\",\"clientState\":\"guess\"}]} | 202"})
+    void uselessNotifications_causeNoServerError(String body, int status) throws Exception {
+        web.perform(post("/graph/notifications").contentType("application/json").content(body))
+                .andExpect(status().is(status));
     }
 
     private static RequestPostProcessor user(String oid) {
