@@ -49,14 +49,21 @@ public class ConfirmationService {
     @Transactional
     public void keepForLater(String entraOid, String emailId, Map<String, String> typed) {
         Email email = email(entraOid, emailId);
+        if (email.isConfirmed()) {
+            return;
+        }
         pending.findById(emailId).ifPresentOrElse(p -> p.replace(typed),
                 () -> pending.save(new PendingConfirmation(email, typed)));
     }
 
+    /** Confirming the same email again changes nothing. */
     @Transactional
     public void confirm(String entraOid, String emailId, ConfirmationForm form) {
         Email email = email(entraOid, emailId);
         MailKindHandler handler = handlers.find(email.getKind()).orElseThrow(NotFoundException::new);
+        if (emails.markConfirmed(emailId) == 0) {
+            return;
+        }
         handler.store(email, companies.findOrRegister(form.company(), form.newCompany()), form);
         pending.deleteById(emailId);
     }

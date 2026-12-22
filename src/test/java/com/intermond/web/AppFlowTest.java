@@ -202,6 +202,16 @@ class AppFlowTest {
                 + "from routes r join companies c on c.id = r.company_id"))
                 .containsAllEntriesOf(Map.of("name", "Acme Ltd", "origin", "Burgas", "email_id", ID))
                 .containsEntry("load_kg", null);
+
+        web.perform(post("/confirm").param("mailId", ID).param("company", "Acme Ltd")
+                .with(user("oid-ivan")).with(csrf())).andExpect(status().isOk());
+        web.perform(post("/pending").param("mailId", ID).param("company", "Acme Ltd")
+                .with(user("oid-ivan")).with(csrf())).andExpect(status().isNoContent());
+        web.perform(get("/mail").param("id", ID).with(user("oid-ivan")))
+                .andExpect(content().string(containsString("Already confirmed")))
+                .andExpect(content().string(not(containsString("data-confirm"))));
+        assertThat(sql.queryForObject("select count(*) from routes", Integer.class)).isEqualTo(1);
+        assertThat(sql.queryForObject("select count(*) from pending_confirmations", Integer.class)).isZero();
     }
 
     @Test

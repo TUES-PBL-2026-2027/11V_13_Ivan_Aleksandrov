@@ -9,10 +9,9 @@ ArchUnit test in CI that enforces the layers
 Spring Session JDBC so a pod restart doesn't send signed-in users back through Microsoft sign-in
 Retry Microsoft Graph calls on 429/503 using the Retry-After header
 Tell the model that email and file text is data, not instructions (prompt injection)
-Mark confirmed emails, so the same invoice or load cannot be saved twice
 Hide emails from the inbox list after they are deleted or moved in Outlook
 Summarise a OneDrive file again after its content changes (now only the first version is read)
 Watch again by itself when the Cloudflare tunnel restarts with a new address (now at the next sign-in)
-Update docs/intermond-database.pdf: todos.status "dismissed", files.name, sync_state.needs_sync unused
+Update docs/intermond-database.pdf: todos.status "dismissed", files.name, emails.confirmed, sync_state.needs_sync unused
 Refresh an open page when a webhook brings new emails or files
 Update docs/intermond-project.pdf and architecture.png, which still describe the Flask version

@@ -10,6 +10,8 @@
   <aside class="confirm" th:switch="${email.kind.name()}">
     <p class="muted" th:case="'UNRELATED'">Nothing to confirm for this email.</p>
     <th:block th:case="*">
+    <p class="muted" th:if="${email.confirmed}">Already confirmed and saved.</p>
+    <th:block th:unless="${email.confirmed}">
     <h3>Confirm data</h3>
     <form method="post" th:action="@{/confirm}" data-confirm>
       <input type="hidden" name="mailId" th:value="${email.id}">
@@ -25,6 +27,7 @@
       <button class="primary">OK</button>
       <p class="muted">Closed without OK, it waits in Pending.</p>
     </form>
+    </th:block>
     </th:block>
   </aside>
 </div>

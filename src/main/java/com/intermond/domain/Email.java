@@ -1,5 +1,6 @@
 package com.intermond.domain;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
@@ -34,6 +35,10 @@ public class Email {
     private OffsetDateTime receivedAt;
 
     private String preview;
+
+    /** Only set by EmailRepository.markConfirmed, so a sync saving an older copy cannot undo it. */
+    @Column(insertable = false, updatable = false)
+    private boolean confirmed;
 
     protected Email() {
     }
@@ -83,5 +88,9 @@ public class Email {
 
     public String getPreview() {
         return preview;
+    }
+
+    public boolean isConfirmed() {
+        return confirmed;
     }
 }
