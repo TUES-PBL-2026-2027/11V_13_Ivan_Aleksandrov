@@ -1,14 +1,14 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{app :: frame('zeron', ~{::div.zeron-layout})}">
 <div class="zeron-layout">
-  <nav class="tree">
-    <input type="search" id="tree-search" placeholder="Search">
+  <nav class="tree" aria-label="Zeron reports">
+    <input type="search" id="tree-search" placeholder="Search" aria-label="Search reports">
     <details open data-group><summary>Zeron</summary>
       <th:block th:each="top : ${menu}">
         <details th:replace="~{zeron_group :: group(${top}, ${top.name})}"></details>
       </th:block>
     </details>
   </nav>
-  <section id="zeron-view"><p class="muted">Select an item on the left. The numbers are sample data.</p></section>
+  <section id="zeron-view"><p class="muted">Select an item. The numbers are sample data.</p></section>
 </div>
 </html>

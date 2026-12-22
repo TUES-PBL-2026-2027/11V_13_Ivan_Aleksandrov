@@ -1,37 +1,38 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{app :: frame('mail', ~{::div.layout})}">
 <div class="layout">
+  <details class="todos" open>
+    <summary><h2 th:text="|To do (${todos.size()})|"></h2></summary>
+    <div class="list" th:unless="${todos.isEmpty()}">
+      <div class="row" th:each="todo : ${todos}">
+        <button class="linkbtn" th:data-open="@{/mail(id=${todo.email.id})}" th:text="${todo.email.subject}"></button>
+        <p><span class="tag" th:if="${todo.rank}" th:text="|#${todo.rank}|"></span> <span th:text="${todo.reason}"></span></p>
+        <div class="actions">
+          <button th:data-open="@{/todo/{id}/draft(id=${todo.id})}">Draft reply</button>
+          <form method="post" th:action="@{/todo/{id}/done(id=${todo.id})}"><button>Done</button></form>
+          <form method="post" th:action="@{/todo/{id}/dismissed(id=${todo.id})}"><button class="danger">Dismiss</button></form>
+        </div>
+      </div>
+    </div>
+    <p class="muted" th:if="${todos.isEmpty()}">Nothing needs a reply.</p>
+  </details>
   <section>
-    <h3>Latest Outlook messages</h3>
-    <div class="card" th:each="mail : ${mails}">
-      <button class="linkbtn" th:data-open="@{/mail(id=${mail.id})}" th:text="${mail.subject}"></button>
-      <span class="tag" th:text="${mail.kind.name().toLowerCase()}"></span>
-      <p th:text="${mail.preview}"></p>
+    <h2>Latest Outlook messages</h2>
+    <div class="list" th:unless="${mails.isEmpty()}">
+      <div class="row mail" th:each="mail : ${mails}">
+        <button class="linkbtn" th:data-open="@{/mail(id=${mail.id})}" th:text="${mail.subject}"></button>
+        <span class="tag" th:text="${mail.kind.name().toLowerCase()}"></span>
+        <p th:text="${mail.preview}"></p>
+      </div>
     </div>
     <p class="muted" th:if="${mails.isEmpty() and !syncing}">No emails.</p>
     <div id="more" class="load-more">
       <p class="muted" data-loading th:if="${syncing}">Reading your emails…</p>
       <form method="post" th:action="@{/more}" th:if="${canLoadMore and !syncing}">
         <input type="hidden" name="count" th:value="${count}">
-        <button title="Load more emails" aria-label="Load more emails">&darr;</button>
+        <button>Load more emails</button>
       </form>
     </div>
   </section>
-  <aside>
-    <h3>To do</h3>
-    <div class="card todo" th:each="todo : ${todos}">
-      <div>
-        <span class="tag" th:if="${todo.rank}" th:text="|#${todo.rank}|"></span>
-        <button class="linkbtn" th:data-open="@{/mail(id=${todo.email.id})}" th:text="${todo.email.subject}"></button>
-        <p th:text="${todo.reason}"></p>
-      </div>
-      <div class="actions">
-        <button class="icon draft" th:data-open="@{/todo/{id}/draft(id=${todo.id})}" title="Draft reply">Draft</button>
-        <form method="post" th:action="@{/todo/{id}/done(id=${todo.id})}"><button class="icon ok" title="Done">&#10003;</button></form>
-        <form method="post" th:action="@{/todo/{id}/dismissed(id=${todo.id})}"><button class="icon no" title="Dismiss">&#10007;</button></form>
-      </div>
-    </div>
-    <p class="muted" th:if="${todos.isEmpty()}">Nothing needs a reply.</p>
-  </aside>
 </div>
 </html>

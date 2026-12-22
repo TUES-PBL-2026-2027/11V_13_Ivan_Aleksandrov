@@ -1,38 +1,43 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <th:block th:fragment="body">
-<div class="topbar">
-  <h1 th:text="|Hello, ${userName}|">Hello</h1>
-  <span>
-    <nav class="tabs">
-      <a class="tab" th:classappend="${active == 'zeron'} ? 'active'" href="/zeron">Zeron</a>
-      <a class="tab" th:classappend="${active == 'mail'} ? 'active'" href="/">Mail</a>
-      <a class="tab" th:classappend="${active == 'files'} ? 'active'" href="/files">Files</a>
-    </nav>
-    <button type="button" id="chat-toggle">AI chat</button>
-    <button class="linkbtn" data-open="/pending" th:text="|Pending (${pendingCount})|">Pending</button>
-    <form method="post" th:action="@{/logout}" style="display:inline"><button class="linkbtn">Sign out</button></form>
-  </span>
-</div>
-<p class="muted">Our company: <span th:text="${ourCompany} ?: 'not set'"></span>
-  <button type="button" onclick="document.getElementById('company-dialog').showModal()">Change</button></p>
+<header class="topbar">
+  <h1>Intermond</h1>
+  <nav class="tabs" aria-label="Main">
+    <a class="tab" th:aria-current="${active == 'zeron'} ? 'page'" href="/zeron">Zeron</a>
+    <a class="tab" th:aria-current="${active == 'mail'} ? 'page'" href="/">Mail</a>
+    <a class="tab" th:aria-current="${active == 'files'} ? 'page'" href="/files">Files</a>
+  </nav>
+  <div class="actions">
+    <button type="button" data-open="/pending" th:text="|Pending (${pendingCount})|">Pending</button>
+    <button type="button" id="chat-toggle" aria-expanded="false" aria-controls="chat">AI chat</button>
+    <form method="post" th:action="@{/logout}"><button class="quiet">Sign out</button></form>
+  </div>
+</header>
+<p class="muted"><span th:text="|Hello, ${userName}|"></span> · Our company: <span th:text="${ourCompany} ?: 'not set'"></span>
+  <button type="button" class="quiet" aria-label="Change company name" onclick="document.getElementById('company-dialog').showModal()">Change</button></p>
 
-<p class="card" th:if="${syncFailed}">The last sync failed. Try again, or sign out and in again.</p>
+<p class="card" role="alert" th:if="${syncFailed}">The last sync failed. Try again, or sign out and in again.</p>
 
-<th:block th:replace="${tab}"></th:block>
+<main><th:block th:replace="${tab}"></th:block></main>
 
-<aside id="chat" class="chat">
-  <h3>AI chat</h3>
-  <div id="chat-log"></div>
+<aside id="chat" class="chat" aria-label="AI chat">
+  <h2>AI chat</h2>
+  <button type="button" class="close quiet" aria-label="Close chat">&#10005;</button>
+  <div id="chat-log" aria-live="polite"></div>
   <form method="post" th:action="@{/prompt}" data-chat>
-    <textarea name="prompt" rows="4" maxlength="10000"></textarea><button>Send</button>
+    <textarea name="prompt" rows="3" maxlength="10000" aria-label="Message"></textarea><button class="primary">Send</button>
   </form>
 </aside>
-<dialog id="main-dialog"><div id="dialog-body"></div></dialog>
-<dialog id="company-dialog">
+<dialog id="main-dialog" aria-label="Details">
+  <button type="button" class="close" data-close aria-label="Close">&#10005;</button>
+  <div id="dialog-body"></div>
+</dialog>
+<dialog id="company-dialog" aria-label="Our company name">
+  <button type="button" class="close" data-close aria-label="Close">&#10005;</button>
   <form method="post" th:action="@{/settings/company}">
     <h2>Our company name</h2>
-    <label>Name<input name="name" th:value="${ourCompany}" required></label>
-    <button>Save</button>
+    <label>Name<input name="name" th:value="${ourCompany}" required autofocus></label>
+    <button class="primary">Save</button>
   </form>
 </dialog>
 <script th:unless="${ourCompany}">document.getElementById('company-dialog').showModal()</script>

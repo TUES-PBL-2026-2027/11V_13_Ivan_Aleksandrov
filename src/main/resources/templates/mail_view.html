@@ -22,9 +22,9 @@
       </th:block>
       <fieldset th:if="${newCompany}"><legend class="muted">New company, will be registered</legend>
         <label>Register as<input name="newCompany" th:value="${values['newCompany'] ?: values['company']}"></label></fieldset>
-      <button>OK</button>
+      <button class="primary">OK</button>
+      <p class="muted">Closed without OK, it waits in Pending.</p>
     </form>
     </th:block>
   </aside>
 </div>
-<p><button type="button" data-close>Close</button></p>

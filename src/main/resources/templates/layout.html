@@ -1,6 +1,10 @@
 <!doctype html>
-<html xmlns:th="http://www.thymeleaf.org" th:fragment="page(content)">
-<head><meta charset="utf-8"><title>Intermond</title><link rel="stylesheet" href="/static/style.css"></head>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="page(content)">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Intermond</title>
+  <link rel="icon" href="/static/icon.svg"><link rel="stylesheet" href="/static/style.css">
+</head>
 <body>
 <th:block th:replace="${content}"></th:block>
 <script src="/static/app.js"></script>

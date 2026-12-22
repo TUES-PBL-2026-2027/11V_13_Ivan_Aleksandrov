@@ -1,8 +1,8 @@
 <!doctype html>
-<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::div.card})}">
-<div class="card">
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::main})}">
+<main class="page card">
   <h1>Intermond</h1>
   <p class="muted" th:if="${param.error}">Sign-in failed. Please try again.</p>
-  <p><a th:href="@{/oauth2/authorization/entra}">Sign in with Microsoft</a></p>
-</div>
+  <p><a class="button primary" th:href="@{/oauth2/authorization/entra}">Sign in with Microsoft</a></p>
+</main>
 </html>
