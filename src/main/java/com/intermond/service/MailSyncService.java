@@ -23,7 +23,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-/** Reads the newest emails and has the model analyse those that are new or changed. */
+/** Reads the newest emails, has the model analyse those that are new or changed, then updates the to-dos. */
 @Service
 public class MailSyncService {
 
@@ -38,32 +38,37 @@ public class MailSyncService {
     private final CompanyService companies;
     private final EmailRepository emails;
     private final UserRepository users;
+    private final TodoSyncService todoSync;
 
     MailSyncService(MailClient mailbox, AiAnalyzer analyzer, MailKindHandlers handlers, CompanyService companies,
-            EmailRepository emails, UserRepository users) {
+            EmailRepository emails, UserRepository users, TodoSyncService todoSync) {
         this.mailbox = mailbox;
         this.analyzer = analyzer;
         this.handlers = handlers;
         this.companies = companies;
         this.emails = emails;
         this.users = users;
+        this.todoSync = todoSync;
     }
 
     /** Not one transaction: model calls are slow, and each finished email should be kept if a later one fails. */
     public void sync(String entraOid, int inboxSize) {
         User user = users.findByEntraOid(entraOid).orElseThrow();
         MailContext context = companies.mailContext();
-        Map<String, List<MailMessage>> replies = mailbox.sent(entraOid, SENT_SIZE).stream()
-                .filter(sent -> sent.conversationId() != null)
+        List<MailMessage> inbox = mailbox.inbox(entraOid, inboxSize);
+        List<MailMessage> sent = mailbox.sent(entraOid, SENT_SIZE);
+        Map<String, List<MailMessage>> replies = sent.stream()
+                .filter(message -> message.conversationId() != null)
                 .sorted(Comparator.comparing(MailMessage::time))
                 .collect(Collectors.groupingBy(MailMessage::conversationId));
-        for (MailMessage message : mailbox.inbox(entraOid, inboxSize)) {
+        for (MailMessage message : inbox) {
             try {
                 analyseIfChanged(user, message, replies.getOrDefault(message.conversationId(), List.of()), context);
             } catch (AiException e) {
                 log.warn("Email {} was not analysed, the next sync will try again", message.id(), e);
             }
         }
+        todoSync.update(entraOid, inbox, sent);
     }
 
     private void analyseIfChanged(User user, MailMessage message, List<MailMessage> replies, MailContext context) {

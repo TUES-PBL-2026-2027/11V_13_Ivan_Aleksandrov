@@ -19,8 +19,10 @@ import com.intermond.TestcontainersConfiguration;
 import com.intermond.domain.LoadData;
 import com.intermond.domain.MailKind;
 import com.intermond.domain.MailMessage;
+import com.intermond.domain.MailRank;
 import com.intermond.domain.MailText;
 import com.intermond.port.AiAnalyzer;
+import com.intermond.port.AiException;
 import com.intermond.port.MailClient;
 import com.intermond.port.NotSignedInException;
 import com.intermond.service.MailSyncService;
@@ -79,6 +81,7 @@ class MailFlowTest {
         when(analyzer.classify(any(), any())).thenReturn(MailKind.LOAD);
         when(analyzer.extractLoad(any(), any()))
                 .thenReturn(new LoadData("Acme", "Sofia", "Berlin", new BigDecimal("1200")));
+        when(analyzer.rank(any())).thenReturn(List.of(new MailRank(0, 1, "due today")));
         users.recordSignIn("oid-ivan", "Ivan");
         users.recordSignIn("oid-other", "Other");
         mailSync.sync("oid-ivan", 10);
@@ -121,6 +124,36 @@ class MailFlowTest {
         when(syncs.isRunning("oid-ivan")).thenReturn(false);
         web.perform(get("/").param("count", "100").with(user("oid-ivan")))
                 .andExpect(content().string(not(containsString("Load more emails"))));
+    }
+
+    @Test
+    void todo_isShownDraftedAndDismissed_andDoesNotComeBack() throws Exception {
+        Integer id = sql.queryForObject("select id from todos where email_id = ?", Integer.class, ID);
+        when(analyzer.draftReply(any(), any())).thenReturn("Dear Acme, <yes>");
+
+        web.perform(get("/").with(user("oid-ivan")))
+                .andExpect(content().string(containsString("#1")))
+                .andExpect(content().string(containsString("due today")))
+                .andExpect(content().string(containsString("/todo/" + id + "/draft")));
+        web.perform(get("/todo/" + id + "/draft").with(user("oid-ivan")))
+                .andExpect(content().string(containsString("Dear Acme, &lt;yes&gt;")));
+
+        web.perform(post("/todo/" + id + "/done").with(user("oid-other")).with(csrf()))
+                .andExpect(status().isNotFound());
+        web.perform(post("/todo/" + id + "/dismissed").with(user("oid-ivan")).with(csrf()))
+                .andExpect(redirectedUrl("/"));
+        mailSync.sync("oid-ivan", 10);
+        web.perform(get("/").with(user("oid-ivan")))
+                .andExpect(content().string(containsString("Nothing needs a reply")));
+    }
+
+    @Test
+    void modelFailure_isExplainedInTheDialog() throws Exception {
+        Integer id = sql.queryForObject("select id from todos where email_id = ?", Integer.class, ID);
+        when(analyzer.draftReply(any(), any())).thenThrow(new AiException("overloaded"));
+
+        web.perform(get("/todo/" + id + "/draft").with(user("oid-ivan")))
+                .andExpect(content().string(containsString("The AI did not answer")));
     }
 
     @Test

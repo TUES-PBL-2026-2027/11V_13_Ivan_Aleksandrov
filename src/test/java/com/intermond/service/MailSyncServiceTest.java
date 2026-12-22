@@ -44,7 +44,7 @@ class MailSyncServiceTest {
     private final Map<String, Email> saved = new HashMap<>();
     private final MailSyncService service = new MailSyncService(mailbox, analyzer,
             new MailKindHandlers(List.of(new InvoiceHandler(analyzer, mock(InvoiceRepository.class)))),
-            companies, emails, users);
+            companies, emails, users, mock(TodoSyncService.class));
 
     @BeforeEach
     void setUp() {

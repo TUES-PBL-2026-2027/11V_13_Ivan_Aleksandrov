@@ -49,8 +49,8 @@ public class Todo {
         this.reason = reason;
     }
 
-    public void markDone() {
-        status = TodoStatus.DONE;
+    public void close(TodoStatus status) {
+        this.status = status;
     }
 
     /** Remembers sent emails already compared with this todo, so the model is not asked twice. */

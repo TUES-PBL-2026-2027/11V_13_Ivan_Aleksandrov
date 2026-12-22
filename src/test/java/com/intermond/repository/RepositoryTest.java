@@ -10,6 +10,7 @@ import com.intermond.domain.MailKind;
 import com.intermond.domain.PendingConfirmation;
 import com.intermond.domain.Route;
 import com.intermond.domain.Todo;
+import com.intermond.domain.TodoStatus;
 import com.intermond.domain.User;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -53,11 +54,12 @@ class RepositoryTest {
         Todo unranked = db.persist(new Todo(email("m1", ivan, NOW)));
         Todo second = todo(email("m2", ivan, NOW), 2);
         Todo first = todo(email("m3", ivan, NOW), 1);
-        todo(email("m4", ivan, NOW), 3).markDone();
+        todo(email("m4", ivan, NOW), 3).close(TodoStatus.DONE);
+        todo(email("m6", ivan, NOW), 4).close(TodoStatus.DISMISSED);
         todo(email("m5", db.persist(new User("oid-other", "Other")), NOW), 1);
         db.flush();
 
-        assertThat(todos.findOpenByUser(ivan)).containsExactly(first, second, unranked);
+        assertThat(todos.findOpen("oid-ivan")).containsExactly(first, second, unranked);
     }
 
     @Test
@@ -107,7 +109,7 @@ class RepositoryTest {
         db.flush();
         db.clear();
 
-        assertThat(todos.findByIdAndEmailUser(todo.getId(), ivan).orElseThrow().getCheckedSentIds())
+        assertThat(todos.findByIdAndEmailUserEntraOid(todo.getId(), "oid-ivan").orElseThrow().getCheckedSentIds())
                 .containsExactlyInAnyOrder("sent-1", "sent-2");
     }
 

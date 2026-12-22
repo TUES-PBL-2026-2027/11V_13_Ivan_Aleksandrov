@@ -98,7 +98,7 @@ public class ClaudeAnalyzer implements AiAnalyzer {
 
                 """ + numbered(mails, 1500);
         return ask(RankAnswer.class, prompt).ranking().stream()
-                .filter(r -> isNumberOf(r.number(), mails))
+                .filter(r -> isNumberOf(r.number(), mails) && r.rank() >= 1)
                 .map(r -> new MailRank(r.number() - 1, r.rank(), r.reason()))
                 .toList();
     }

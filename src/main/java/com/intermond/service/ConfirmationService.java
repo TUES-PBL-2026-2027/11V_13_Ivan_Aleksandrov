@@ -28,7 +28,7 @@ public class ConfirmationService {
     }
 
     public Email email(String entraOid, String emailId) {
-        return emails.findByIdAndUserEntraOid(emailId, entraOid).orElseThrow(EmailNotFoundException::new);
+        return emails.findByIdAndUserEntraOid(emailId, entraOid).orElseThrow(NotFoundException::new);
     }
 
     /** The model's values, overridden by what the user typed earlier without saving. */
@@ -56,7 +56,7 @@ public class ConfirmationService {
     @Transactional
     public void confirm(String entraOid, String emailId, ConfirmationForm form) {
         Email email = email(entraOid, emailId);
-        MailKindHandler handler = handlers.find(email.getKind()).orElseThrow(EmailNotFoundException::new);
+        MailKindHandler handler = handlers.find(email.getKind()).orElseThrow(NotFoundException::new);
         handler.store(email, companies.findOrRegister(form.company(), form.newCompany()), form);
         pending.deleteById(emailId);
     }

@@ -74,7 +74,8 @@ class ClaudeAnalyzerTest {
     @Test
     void rank_returnsZeroBasedIndexesAndDropsEmailsThatDoNotExist() {
         claudeSays("""
-                {"ranking":[{"number":2,"rank":1,"reason":"due today"},{"number":9,"rank":2,"reason":"made up"}]}""");
+                {"ranking":[{"number":2,"rank":1,"reason":"due today"},{"number":9,"rank":2,"reason":"made up"},
+                            {"number":1,"rank":0,"reason":"no such rank"}]}""");
 
         assertThat(analyzer.rank(List.of(MAIL, MAIL))).containsExactly(new MailRank(1, 1, "due today"));
     }
