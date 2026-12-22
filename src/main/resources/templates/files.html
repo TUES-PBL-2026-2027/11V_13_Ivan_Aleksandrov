@@ -1,0 +1,14 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{app :: frame('files', ~{::section})}">
+<section>
+  <h2>Loaded files</h2>
+  <form method="post" th:action="@{/files/sync}" th:unless="${syncing}"><button>Sync now</button></form>
+  <p class="muted" data-loading th:if="${syncing}">Reading your files…</p>
+  <div class="card file" th:each="file : ${files}">
+    <a th:href="${file.source}" target="_blank" rel="noopener" th:text="${file.name}"></a>
+    <span class="tag" th:text="${file.type}"></span>
+    <div class="tip"><p th:text="${file.summary}"></p></div>
+  </div>
+  <p class="muted" th:if="${files.isEmpty() and !syncing}">No files loaded yet.</p>
+</section>
+</html>

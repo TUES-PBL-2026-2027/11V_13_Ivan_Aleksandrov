@@ -16,6 +16,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.intermond.TestcontainersConfiguration;
+import com.intermond.domain.DriveChanges;
+import com.intermond.domain.DriveItem;
+import com.intermond.domain.FileSummary;
 import com.intermond.domain.LoadData;
 import com.intermond.domain.MailKind;
 import com.intermond.domain.MailMessage;
@@ -23,10 +26,13 @@ import com.intermond.domain.MailRank;
 import com.intermond.domain.MailText;
 import com.intermond.port.AiAnalyzer;
 import com.intermond.port.AiException;
+import com.intermond.port.DriveClient;
 import com.intermond.port.MailClient;
 import com.intermond.port.NotSignedInException;
+import com.intermond.service.FileSyncService;
 import com.intermond.service.MailSyncService;
 import com.intermond.service.SyncCoordinator;
+import com.intermond.service.SyncCoordinator.Type;
 import com.intermond.service.UserService;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -42,15 +48,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The Mail tab from sync to saved data: real pages, security and database; only Outlook and Claude are faked. */
+/** The tabs from sync to saved data: real pages, security and database; only Microsoft and Claude are faked. */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(properties = {"CLIENT_ID=test-client", "CLIENT_SECRET=test-secret", "TENANT_ID=test-tenant",
         "ANTHROPIC_API_KEY=test-key"})
 @AutoConfigureMockMvc
 @Transactional
-class MailFlowTest {
+class AppFlowTest {
 
     private static final String ID = "AAMk/a+b=";
 
@@ -59,11 +66,15 @@ class MailFlowTest {
     @Autowired
     private MailSyncService mailSync;
     @Autowired
+    private FileSyncService fileSync;
+    @Autowired
     private UserService users;
     @Autowired
     private JdbcTemplate sql;
     @MockitoBean
     private MailClient mailbox;
+    @MockitoBean
+    private DriveClient drive;
     @MockitoBean
     private AiAnalyzer analyzer;
     /** Its background thread could not see the data of this test's transaction. */
@@ -117,11 +128,11 @@ class MailFlowTest {
 
         web.perform(get("/").with(user("oid-ivan")))
                 .andExpect(content().string(containsString("Load more emails")));
-        when(syncs.isRunning("oid-ivan")).thenReturn(true);
+        when(syncs.isRunning(Type.MAIL, "oid-ivan")).thenReturn(true);
         web.perform(get("/").with(user("oid-ivan")))
                 .andExpect(content().string(containsString("Reading your emails")))
                 .andExpect(content().string(not(containsString("Load more emails"))));
-        when(syncs.isRunning("oid-ivan")).thenReturn(false);
+        when(syncs.isRunning(Type.MAIL, "oid-ivan")).thenReturn(false);
         web.perform(get("/").param("count", "100").with(user("oid-ivan")))
                 .andExpect(content().string(not(containsString("Load more emails"))));
     }
@@ -215,6 +226,44 @@ class MailFlowTest {
         web.perform(get("/").with(user("oid-ivan")))
                 .andExpect(content().string(containsString("Our company: <span>Intermond</span>")));
         web.perform(get("/login")).andExpect(status().isOk());
+    }
+
+    /** Outside a test transaction, as in a background thread, so saving across transactions is tested too. */
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void files_areSummarisedListedAndRemoved_continuingFromTheSavedPosition() throws Exception {
+        try {
+            DriveItem file = new DriveItem("f1", "offer.txt", "https://drive.test/f1", 9, OffsetDateTime.now(), false);
+            when(drive.changes("oid-ivan", null)).thenReturn(new DriveChanges(List.of(file), "position-1"));
+            when(drive.changes("oid-ivan", "position-1")).thenReturn(new DriveChanges(
+                    List.of(new DriveItem("f1", null, null, 0, null, true)), "position-2"));
+            when(drive.content("oid-ivan", "f1")).thenReturn("text".getBytes());
+            when(analyzer.summarizeFile(any(), any())).thenReturn(new FileSummary("contract", "A yearly deal."));
+
+            fileSync.sync("oid-ivan");
+            web.perform(get("/files").with(user("oid-ivan"))).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("href=\"https://drive.test/f1\"")))
+                    .andExpect(content().string(containsString("offer.txt")))
+                    .andExpect(content().string(containsString("A yearly deal.")));
+            web.perform(get("/files").with(user("oid-other")))
+                    .andExpect(content().string(not(containsString("offer.txt"))));
+
+            fileSync.sync("oid-ivan");
+            web.perform(get("/files").with(user("oid-ivan")))
+                    .andExpect(content().string(containsString("No files loaded yet")));
+        } finally {
+            sql.update("delete from users");
+        }
+    }
+
+    @Test
+    void syncNow_startsAFileSync_andAFailedOneIsShown() throws Exception {
+        web.perform(post("/files/sync").with(user("oid-ivan")).with(csrf())).andExpect(redirectedUrl("/files"));
+        verify(syncs).requestFileSync("oid-ivan");
+
+        when(syncs.hasFailed(Type.FILES, "oid-ivan")).thenReturn(true);
+        web.perform(get("/files").with(user("oid-ivan")))
+                .andExpect(content().string(containsString("The last sync failed")));
     }
 
     private static RequestPostProcessor user(String oid) {

@@ -245,7 +245,8 @@ imagePullSecret).
     replace the planned FakeAnalyzer class. Sync runs at sign-in until phase 8 (webhooks).
  6. Todos: TodoSyncService (rank, auto-close, answered-by-sent), TodoService (draft reply,
     done/dismiss). Tests. DONE. Flyway V2 adds the status "dismissed".
- 7. Files: FileSyncService (delta, baseline, analyse), files tab, "Sync now". Tests.
+ 7. Files: FileSyncService (delta, baseline, analyse), files tab, "Sync now". Tests. DONE.
+    Sync runs only from "Sync now" until phase 8. Flyway V3 adds files.name.
  8. Webhooks: notification endpoint, debounce, subscriptions, scheduled renew/safety sync.
  9. Zeron tab + AI chat with rate limit.
 10. Docker: multi-stage Dockerfile, .dockerignore, non-root, compose files.

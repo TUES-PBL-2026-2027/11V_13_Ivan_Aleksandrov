@@ -8,5 +8,6 @@ public interface DriveClient {
     /** Changes since the given delta link, or every file if it is null. */
     DriveChanges changes(String entraOid, String deltaLink);
 
+    /** Throws {@link FileUnavailableException} if this file cannot be downloaded. */
     byte[] content(String entraOid, String itemId);
 }

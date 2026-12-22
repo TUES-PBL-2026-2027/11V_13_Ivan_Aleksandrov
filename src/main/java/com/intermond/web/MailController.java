@@ -6,6 +6,7 @@ import com.intermond.service.ConfirmationForm;
 import com.intermond.service.ConfirmationService;
 import com.intermond.service.InboxService;
 import com.intermond.service.SyncCoordinator;
+import com.intermond.service.SyncCoordinator.Type;
 import com.intermond.service.TodoService;
 import jakarta.validation.Valid;
 import java.util.Map;
@@ -48,7 +49,8 @@ public class MailController {
             @RequestParam(defaultValue = "" + PAGE_SIZE) int count, Model model) {
         int shown = clamp(count, PAGE_SIZE, MAX_EMAILS);
         // Asked before reading the list, so a sync that ends in between cannot leave a stale page without refresh.
-        model.addAttribute("syncing", syncs.isRunning(user.getName()));
+        model.addAttribute("syncing", syncs.isRunning(Type.MAIL, user.getName()));
+        model.addAttribute("syncFailed", syncs.hasFailed(Type.MAIL, user.getName()));
         model.addAttribute("mails", inbox.latest(user.getName(), shown));
         model.addAttribute("todos", todos.open(user.getName()));
         model.addAttribute("count", shown);

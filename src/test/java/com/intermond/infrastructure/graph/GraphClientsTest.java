@@ -10,6 +10,7 @@ import com.intermond.domain.DriveItem;
 import com.intermond.domain.MailMessage;
 import com.intermond.domain.WatchHandle;
 import com.intermond.infrastructure.FakeHttpServer;
+import com.intermond.port.FileUnavailableException;
 import java.io.IOException;
 import java.time.OffsetDateTime;
 import org.junit.jupiter.api.AfterEach;
@@ -105,6 +106,14 @@ class GraphClientsTest {
         assertThat(new GraphDriveClient(graph).content("oid", "f")).asString().isEqualTo("bytes");
         assertThat(server.requests.get(0).authorization()).isEqualTo("Bearer secret");
         assertThat(server.requests.get(1).authorization()).isNull();
+    }
+
+    @Test
+    void failedDownload_concernsOnlyThatFile() {
+        server.willReturn(404, "{}");
+
+        assertThatThrownBy(() -> new GraphDriveClient(graph).content("oid", "f"))
+                .isInstanceOf(FileUnavailableException.class);
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.intermond.domain.DriveChanges;
 import com.intermond.domain.DriveItem;
 import com.intermond.port.DriveClient;
+import com.intermond.port.FileUnavailableException;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -13,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 @Component
 class GraphDriveClient implements DriveClient {
@@ -65,12 +67,16 @@ class GraphDriveClient implements DriveClient {
     /** Graph answers with a redirect to a pre-authorised link on another host. */
     @Override
     public byte[] content(String entraOid, String itemId) {
-        ResponseEntity<byte[]> response = graph.as(entraOid).get().uri("/me/drive/items/{id}/content", itemId)
-                .retrieve().toEntity(byte[].class);
-        URI download = response.getHeaders().getLocation();
-        byte[] content = download == null ? response.getBody()
-                : graph.anonymous().get().uri(download).retrieve().body(byte[].class);
-        return content == null ? new byte[0] : content;
+        try {
+            ResponseEntity<byte[]> response = graph.as(entraOid).get().uri("/me/drive/items/{id}/content", itemId)
+                    .retrieve().toEntity(byte[].class);
+            URI download = response.getHeaders().getLocation();
+            byte[] content = download == null ? response.getBody()
+                    : graph.anonymous().get().uri(download).retrieve().body(byte[].class);
+            return content == null ? new byte[0] : content;
+        } catch (RestClientException e) {
+            throw new FileUnavailableException(e);
+        }
     }
 
     private static Page page(RestClient http, URI link) {

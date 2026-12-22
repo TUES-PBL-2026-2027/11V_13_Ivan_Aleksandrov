@@ -11,11 +11,15 @@ import jakarta.persistence.Table;
 @Table(name = "files")
 public class DriveFile {
 
+    private static final String NOT_READ = "Not read: ";
+
     @Id
     private String id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private User user;
+
+    private String name;
 
     private String source;
 
@@ -26,15 +30,29 @@ public class DriveFile {
     protected DriveFile() {
     }
 
-    public DriveFile(String id, User user, String source) {
+    public DriveFile(String id, User user, String name, String source) {
         this.id = id;
         this.user = user;
+        this.name = name;
         this.source = source;
     }
 
     public void analysed(String type, String summary) {
         this.type = type;
         this.summary = summary;
+    }
+
+    /** Keeps the file in the list with the reason, so the user sees that it was noticed. */
+    public void notRead(String type, String reason) {
+        analysed(type, NOT_READ + reason);
+    }
+
+    public boolean isRead() {
+        return !summary.startsWith(NOT_READ);
+    }
+
+    public String getName() {
+        return name;
     }
 
     public String getId() {

@@ -3,13 +3,18 @@
 <div class="topbar">
   <h1 th:text="|Hello, ${userName}|">Hello</h1>
   <span>
-    <nav class="tabs"><a class="tab active" href="/">Mail</a></nav>
+    <nav class="tabs">
+      <a class="tab" th:classappend="${active == 'mail'} ? 'active'" href="/">Mail</a>
+      <a class="tab" th:classappend="${active == 'files'} ? 'active'" href="/files">Files</a>
+    </nav>
     <button class="linkbtn" data-open="/pending" th:text="|Pending (${pendingCount})|">Pending</button>
     <form method="post" th:action="@{/logout}" style="display:inline"><button class="linkbtn">Sign out</button></form>
   </span>
 </div>
 <p class="muted">Our company: <span th:text="${ourCompany} ?: 'not set'"></span>
   <button type="button" onclick="document.getElementById('company-dialog').showModal()">Change</button></p>
+
+<p class="card" th:if="${syncFailed}">The last sync failed. Try again, or sign out and in again.</p>
 
 <th:block th:replace="${tab}"></th:block>
 

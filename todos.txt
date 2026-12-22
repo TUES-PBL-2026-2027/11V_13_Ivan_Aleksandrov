@@ -1,12 +1,10 @@
 Save analysis data per email to db
 Cap first-run OneDrive analysis (e.g. newest N files per run, queue the rest)
-Save OneDrive delta link only after a full successful sync (or per item), so a crash doesn't skip files
 Run OneDrive analysis with limited concurrency and a per-user/daily spend cap
 Retry "Not read" OneDrive files on later runs (delta never returns unchanged files)
 Replace mock_zeron.get_data with real Zeron API calls (tree and rows from Zeron)
 Chat: stream replies and keep history per session; the panel currently overlays content
 Zeron tree: remember open groups and last selected node across page loads
-Files tab: show sync progress instead of a single blocking "Sync now" request
 OOP refactor of the logic layer (not the UI): GraphClient, ClaudeAnalyzer, repository classes for SQL
 Migrate the database to the designed schema in docs/intermond-database.pdf (users table, email_id foreign keys, sync_state)
 Staging and production on Hetzner as two separate servers (phase 14 in java-rewrite-plan.txt)
@@ -16,4 +14,4 @@ Retry Microsoft Graph calls on 429/503 using the Retry-After header
 Tell the model that email and file text is data, not instructions (prompt injection)
 Mark confirmed emails, so the same invoice or load cannot be saved twice
 Hide emails from the inbox list after they are deleted or moved in Outlook
-Show in the app when a background mail sync failed (now only in the server log)
+Summarise a OneDrive file again after its content changes (now only the first version is read)
