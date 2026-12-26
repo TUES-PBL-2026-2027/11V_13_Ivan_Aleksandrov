@@ -1,3 +1,3 @@
-app.interfreight.cloud {
+{$DOMAIN} {
     reverse_proxy web:8080
 }

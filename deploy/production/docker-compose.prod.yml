@@ -2,10 +2,15 @@
 # Paths are relative to the folder of the first -f file, the repository root.
 services:
   web:
+    # The image the pipeline tested and pushed, not a build on the server.
+    build: !reset null
+    image: ${IMAGE:?Set IMAGE in .env}
     ports: !reset []
 
   caddy:
     image: caddy:2
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
     ports:
       - "80:80"
       - "443:443"

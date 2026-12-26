@@ -105,9 +105,14 @@ ports 80 and 443, and the app publishes no port of its own.
 docker compose -f docker-compose.yml -f deploy/production/docker-compose.prod.yml up -d
 ```
 
-Before that:
+Before that, on the server:
 
-- Set the domain in [deploy/production/Caddyfile](../deploy/production/Caddyfile) (now `app.interfreight.cloud`).
+- Clone the repository and fill in `.env` with new passwords. Add three lines:
+  `DOMAIN=app.interfreight.cloud`, `NOTIFICATION_URL=https://<domain>/graph/notifications` and
+  `IMAGE=ivanalexandrov09/intermond:<commit SHA>`, an image that the pipeline tested and pushed.
 - Add `https://<domain>/login/oauth2/code/entra` as a redirect URI in Entra.
-- Set `NOTIFICATION_URL=https://<domain>/graph/notifications` in `.env`.
+- Open ports 80 and 443, and point the domain to the server.
 - Back up the database of the old Python version. Its tables differ from the new ones.
+- Sign in first yourself: the first user becomes the manager.
+
+**Update:** change `IMAGE` in `.env` and run the same command again.
