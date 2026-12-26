@@ -117,6 +117,20 @@ Caddy serves HTTPS on ports 80 and 443, and the app publishes no port of its own
 | Follow the app's log | `docker compose logs -f web` |
 | Deploy a commit by hand | `bash deploy/production/deploy.sh <commit SHA>` |
 
+### Turn the live site off and on
+
+Run these on your PC. They ask for the passphrase of your SSH key.
+
+| Task | Command |
+|---|---|
+| Turn it off | `ssh deploy@app.interfreight.cloud "docker compose -p intermond stop"` |
+| Turn it on | `ssh deploy@app.interfreight.cloud "docker compose -p intermond start"` |
+| Is it on? | `curl.exe https://app.interfreight.cloud/actuator/health` |
+
+The data stays. The site stays off after a restart of the server too, until you turn it on. While it is off there are
+no backups, and a push to `main` is not deployed: the job `production` fails. Turn the site on and re-run the job.
+Hetzner still charges for the server.
+
 ### Backups
 
 The service `backup` saves the database in `~/backups` on the server every day, and before each deploy. If the
