@@ -6,9 +6,18 @@ services:
     build: !reset null
     image: ${IMAGE:?Set IMAGE in .env}
     ports: !reset []
+    # The server has 1 GB of memory for everything.
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx224m -XX:+UseSerialGC
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
+    mem_limit: 512m
+
+  db:
+    mem_limit: 192m
 
   caddy:
     image: caddy:2
+    mem_limit: 96m
     environment:
       DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
     ports:
