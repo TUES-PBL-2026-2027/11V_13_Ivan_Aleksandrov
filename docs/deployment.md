@@ -31,6 +31,8 @@ The app is on http://localhost:30080. After this, every push deploys by itself (
 | Restart the app | `kubectl rollout restart deployment/web -n intermond` |
 | Go back to the previous version | `kubectl rollout undo deployment/web -n intermond` |
 | Public address of the tunnel | `kubectl logs deployment/cloudflared -n intermond` |
+| Pause the local app, so that emails are not analysed twice while Hetzner runs | `kubectl scale deployment web cloudflared -n intermond --replicas=0` |
+| Start it again (a push does this too) | `kubectl scale deployment web cloudflared -n intermond --replicas=1` |
 | Turn the public tunnel off | `kubectl scale deployment cloudflared -n intermond --replicas=0` |
 
 **After changing `.env`**, replace the Secret and restart the app:
