@@ -3,11 +3,16 @@ package com.intermond.infrastructure.graph;
 import com.intermond.domain.MailMessage;
 import com.intermond.domain.MailText;
 import com.intermond.port.MailClient;
+import com.intermond.port.MailNotSentException;
+import com.intermond.port.NotSignedInException;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
 
 @Component
 class GraphMailClient implements MailClient {
@@ -60,6 +65,23 @@ class GraphMailClient implements MailClient {
         return list(entraOid, "/me/mailFolders/sentitems/messages?" + SENT
                 + "&$filter=conversationId eq '{id}'&$top=50", conversationId).stream()
                 .sorted(Comparator.comparing(MailMessage::time)).toList();
+    }
+
+    @Override
+    public void send(String entraOid, String to, String subject, String text) {
+        try {
+            graph.as(entraOid).post().uri("/me/sendMail").body(Map.of(
+                    "message", Map.of(
+                            "subject", subject,
+                            "body", Map.of("contentType", "Text", "content", text),
+                            "toRecipients", List.of(Map.of("emailAddress", Map.of("address", to)))),
+                    "saveToSentItems", true))
+                    .retrieve().toBodilessEntity();
+        } catch (HttpClientErrorException.Forbidden e) {
+            throw new NotSignedInException(e);
+        } catch (RestClientException e) {
+            throw new MailNotSentException(e);
+        }
     }
 
     private List<MailMessage> list(String entraOid, String uri, Object variable) {

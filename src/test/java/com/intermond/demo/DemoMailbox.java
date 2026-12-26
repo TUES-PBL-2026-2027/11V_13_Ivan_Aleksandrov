@@ -60,4 +60,9 @@ class DemoMailbox implements MailClient {
                         new MailText("Re: " + inbox.get(0).text().subject(), "Thank you, we will pay on Friday.")))
                 : List.of();
     }
+
+    /** Nothing leaves the demo. */
+    @Override
+    public void send(String entraOid, String to, String subject, String text) {
+    }
 }

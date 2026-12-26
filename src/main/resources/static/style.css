@@ -46,7 +46,7 @@ button:hover { background: var(--raised); }
 .linkbtn:hover { text-decoration: underline; }
 
 label { display: block; margin: 12px 0; font-size: .9rem; }
-input, textarea { display: block; width: 100%; min-height: var(--target); margin-top: 4px; padding: 8px 10px;
+input, textarea, select { display: block; width: 100%; min-height: var(--target); margin-top: 4px; padding: 8px 10px;
                   font: inherit; font-size: 1rem; color: inherit; background: var(--surface);
                   border: 1px solid var(--field-line); border-radius: 6px; }
 fieldset { border: 1px solid var(--line); border-radius: var(--radius); margin: 12px 0; min-width: 0; }
@@ -54,8 +54,8 @@ fieldset { border: 1px solid var(--line); border-radius: var(--radius); margin: 
 .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--gap); padding: 10px var(--gap);
           margin-top: 12px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
 .topbar .actions { margin-left: auto; }
-.tabs { display: flex; gap: 4px; }
-.tab { padding: 8px 12px; border-radius: 6px; color: var(--text); text-decoration: none; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tab { padding: 8px 12px; border-radius: 6px; color: var(--text); text-decoration: none; white-space: nowrap; }
 .tab:hover, .tab[aria-current] { background: var(--raised); }
 .tab[aria-current] { color: var(--accent); font-weight: 600; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -68,6 +68,7 @@ fieldset { border: 1px solid var(--line); border-radius: var(--radius); margin: 
 
 .card, .list, .tree { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
 .list { overflow: hidden; }
+.list + .list, .list + .card, .list + h2, .list + .heading, .layout + .card, .scroll + .heading, .scroll + h2, section > .card + .card { margin-top: 20px; }
 .card { padding: 12px var(--gap); margin: 0 0 12px; }
 .row { position: relative; padding: 12px var(--gap); }
 .row + .row { border-top: 1px solid var(--line); }
@@ -102,7 +103,8 @@ dialog h2, #dialog-body > p:first-child { padding: 6px 48px 0 0; }
 .tree .leaf { width: 100%; padding: 5px 8px; font-size: .9rem; font-weight: 400; color: var(--text); }
 .tree .leaf:hover { background: var(--raised); text-decoration: none; }
 .tree .leaf.selected { background: var(--accent); color: var(--on-accent); }
-#zeron-view { overflow-x: auto; }
+#zeron-view, .scroll { overflow-x: auto; }
+label input[type=number], label input[type=date] { max-width: 220px; }
 table.data { width: 100%; min-width: 480px; border-collapse: collapse; background: var(--surface); overflow-wrap: normal; }
 table.data th, table.data td { padding: 8px 12px; text-align: left; font-size: .9rem; border: 1px solid var(--line); }
 table.data th { background: var(--raised); }

@@ -1,0 +1,81 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{app :: frame('speditor', ~{::section})}">
+<section>
+  <p><a th:href="@{/speditor}">Back to the speditor</a></p>
+  <div class="heading">
+    <h2 th:text="|${deal.offer.details.company}: ${deal.offer.details.origin} to ${deal.offer.details.destination ?: '?'}|"></h2>
+    <span class="tag" th:switch="${deal.status.name()}">
+      <span th:case="'OPEN'">Open</span>
+      <span th:case="'PRICE_CHECK'">Waiting for the manager</span>
+      <span th:case="'AGREED'">Agreed</span>
+      <span th:case="'DROPPED'">Dropped</span>
+    </span>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <h3>Offer</h3>
+      <p>
+        <span class="tag" th:text="${deal.offer.details.board?.label() ?: 'Other'}"></span>
+        <span th:text="${deal.offer.details.kind.name() == 'LOAD'} ? 'Load offer' : 'Truck offer'"></span>
+      </p>
+      <p>Available: <span th:text="${deal.offer.details.availableOn ?: 'any date'}"></span></p>
+      <p>Weight: <span th:text="${deal.offer.details.weightKg == null ? 'not given' : deal.offer.details.weightKg.stripTrailingZeros().toPlainString() + ' kg'}"></span></p>
+      <p>Their price: <span th:text="${deal.offer.details.price == null ? 'no price' : deal.offer.details.price.stripTrailingZeros().toPlainString() + ' EUR'}"></span></p>
+      <p class="muted">Deal made by <span th:text="${deal.user.displayName}"></span></p>
+    </div>
+
+    <div class="card">
+      <h3>Contact</h3>
+      <p th:if="${deal.offer.details.contactName}" th:text="${deal.offer.details.contactName}"></p>
+      <p th:if="${deal.offer.details.phone}"><a th:href="|tel:${deal.offer.details.phone}|" th:text="${deal.offer.details.phone}"></a></p>
+      <p th:if="${deal.offer.details.email}"><a th:href="|mailto:${deal.offer.details.email}|" th:text="${deal.offer.details.email}"></a></p>
+      <p class="muted" th:if="${#strings.isEmpty(deal.offer.details.contactName) and #strings.isEmpty(deal.offer.details.phone) and #strings.isEmpty(deal.offer.details.email)}">No contact given.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Prices</h3>
+    <p>Target price: <strong th:text="${deal.targetPrice == null ? 'not set' : deal.targetPrice.stripTrailingZeros().toPlainString() + ' EUR'}"></strong>
+      · allowed difference <span th:text="${tolerance}"></span>%</p>
+    <p>Agreed price: <strong th:text="${deal.agreedPrice == null ? 'not set' : deal.agreedPrice.stripTrailingZeros().toPlainString() + ' EUR'}"></strong></p>
+    <p class="muted" th:if="${deal.targetPrice == null}">A manager must set the target price. Until then, an email with a price cannot be sent.</p>
+    <p class="muted" th:if="${deal.targetPrice != null and deal.status.name() == 'PRICE_CHECK'}">
+      The agreed price is too far from the target. A manager must approve it or reject it.</p>
+
+    <th:block th:if="${deal.status.name() == 'OPEN' or deal.status.name() == 'PRICE_CHECK'}">
+    <form method="post" th:if="${manager}" th:action="@{/speditor/deal/{id}/target(id=${deal.id})}">
+      <label>Target price (EUR)<input name="price" type="number" step="0.01" min="0.01" required></label>
+      <button>Set target price</button>
+    </form>
+
+    <form method="post" th:action="@{/speditor/deal/{id}/price(id=${deal.id})}">
+      <label>Agreed price (EUR)<input name="price" type="number" step="0.01" min="0.01" required></label>
+      <button>Set agreed price</button>
+    </form>
+
+    <div class="actions" th:if="${manager and deal.status.name() == 'PRICE_CHECK'}">
+      <form method="post" th:action="@{/speditor/deal/{id}/approve(id=${deal.id})}"><button class="primary">Approve agreed price</button></form>
+      <form method="post" th:action="@{/speditor/deal/{id}/reject(id=${deal.id})}"><button>Reject agreed price</button></form>
+    </div>
+
+    <form method="post" th:action="@{/speditor/deal/{id}/drop(id=${deal.id})}">
+      <button class="danger">Drop deal</button>
+    </form>
+    </th:block>
+  </div>
+
+  <div class="card" th:unless="${deal.status.name() == 'DROPPED'}">
+    <h3>Email</h3>
+    <p class="muted">Subject: <span th:text="${deal.subject}"></span></p>
+    <p class="muted">To: <span th:text="${deal.offer.details.email ?: 'no email address'}"></span></p>
+    <p class="muted" th:if="${deal.sentAt != null}">Last sent <span th:text="${#temporals.format(deal.sentAt, 'dd.MM.yyyy')}"></span></p>
+    <form method="post" th:action="@{/speditor/deal/{id}/send(id=${deal.id})}">
+      <label>Text
+        <textarea name="text" rows="12" maxlength="10000" required th:text="${text ?: deal.draft}"></textarea>
+      </label>
+      <button class="primary">Send email</button>
+    </form>
+  </div>
+</section>
+</html>

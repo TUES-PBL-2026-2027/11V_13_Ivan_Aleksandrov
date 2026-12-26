@@ -1,0 +1,42 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{app :: frame('fleet', ~{::section})}">
+<section>
+  <p><a th:href="@{/fleet}">Back to loads and trucks</a></p>
+  <h2 th:text="${id == null} ? 'New load' : 'Edit load'">Load</h2>
+
+  <form method="post" th:action="@{/fleet/load}">
+    <input type="hidden" name="id" th:if="${id != null}" th:value="${id}">
+    <input type="hidden" name="version" th:if="${version != null}" th:value="${version}">
+    <label>Client<input name="client" th:value="${form?.client}" required></label>
+    <label>Contract
+      <select name="contract">
+        <option value="" th:selected="${form?.contract == null}">Not known</option>
+        <option value="true" th:selected="${form?.contract == true}">Yes</option>
+        <option value="false" th:selected="${form?.contract == false}">No</option>
+      </select>
+    </label>
+    <label>Origin (Town, CC)<input name="origin" th:value="${form?.origin}" required></label>
+    <label>Destination (Town, CC)<input name="destination" th:value="${form?.destination}" required></label>
+    <label>Pickup on<input name="pickupOn" type="date" th:value="${form?.pickupOn}"></label>
+    <label>Weight (kg)<input name="weightKg" type="number" step="0.01" min="0" th:value="${form?.weightKg?.stripTrailingZeros()?.toPlainString()}"></label>
+    <label>Status
+      <select name="status">
+        <option value="OPEN" th:selected="${form?.status?.name() == 'OPEN'}">Open</option>
+        <option value="ASSIGNED" th:selected="${form?.status?.name() == 'ASSIGNED'}">Assigned</option>
+        <option value="DONE" th:selected="${form?.status?.name() == 'DONE'}">Done</option>
+      </select>
+    </label>
+    <label>Note<textarea name="note" rows="3" th:text="${form?.note}"></textarea></label>
+    <button class="primary">Save load</button>
+  </form>
+
+  <div class="card" th:if="${id != null}">
+    <h3>Target price</h3>
+    <p>Current: <strong th:text="${target == null ? 'not set' : target.stripTrailingZeros().toPlainString() + ' EUR'}"></strong></p>
+    <form method="post" th:if="${manager}" th:action="@{/fleet/load/{id}/target(id=${id})}">
+      <label>Target price (EUR)<input name="price" type="number" step="0.01" min="0.01" required></label>
+      <button>Set target price</button>
+    </form>
+  </div>
+</section>
+</html>

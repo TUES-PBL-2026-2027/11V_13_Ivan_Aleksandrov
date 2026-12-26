@@ -11,6 +11,8 @@ public class Setting {
 
     public static final String OUR_COMPANY = "our_company";
 
+    public static final String PRICE_TOLERANCE = "price_tolerance";
+
     @Id
     private String key;
 

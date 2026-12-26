@@ -1,0 +1,59 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{app :: frame('fleet', ~{::section})}">
+<section>
+  <div class="heading">
+    <h2>Loads</h2>
+    <a class="button" th:href="@{/fleet/load}">New load</a>
+  </div>
+  <div class="scroll">
+    <table class="data">
+      <thead><tr><th>Client</th><th>Route</th><th>Pickup</th><th>Weight kg</th><th>Contract</th><th>Status</th><th>Target price</th><th>Updated by</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="load : ${loads}">
+          <td th:text="${load.details.client}"></td>
+          <td th:text="|${load.details.origin} to ${load.details.destination}|"></td>
+          <td th:text="${load.details.pickupOn}"></td>
+          <td th:text="${load.details.weightKg?.stripTrailingZeros()?.toPlainString()}"></td>
+          <td th:text="${load.details.contract ? 'yes' : 'no'}"></td>
+          <td th:text="${load.details.status.name().toLowerCase()}"></td>
+          <td th:text="${load.targetPrice == null ? 'not set' : load.targetPrice.stripTrailingZeros().toPlainString() + ' EUR'}"></td>
+          <td th:text="${load.updatedBy}"></td>
+          <td><a th:href="@{/fleet/load(id=${load.id})}">Edit</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted" th:if="${loads.isEmpty()}">No loads yet.</p>
+
+  <div class="heading">
+    <h2>Trucks</h2>
+    <a class="button" th:href="@{/fleet/truck}">New truck</a>
+  </div>
+  <div class="scroll">
+    <table class="data">
+      <thead><tr><th>Plate</th><th>Type</th><th>Location</th><th>Free from</th><th>Capacity kg</th><th>Status</th><th>Updated by</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="truck : ${trucks}">
+          <td th:text="${truck.details.plate}"></td>
+          <td th:text="${truck.details.type}"></td>
+          <td th:text="${truck.details.location}"></td>
+          <td th:text="${truck.details.freeFrom}"></td>
+          <td th:text="${truck.details.capacityKg?.stripTrailingZeros()?.toPlainString()}"></td>
+          <td th:text="${truck.details.status.name().toLowerCase()}"></td>
+          <td th:text="${truck.updatedBy}"></td>
+          <td><a th:href="@{/fleet/truck(id=${truck.id})}">Edit</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted" th:if="${trucks.isEmpty()}">No trucks yet.</p>
+
+  <h2>Change in your own words</h2>
+  <form method="post" th:action="@{/fleet/ai}">
+    <label>What changed
+      <textarea name="text" rows="3" maxlength="10000" required placeholder="CB1234AB is free in Plovdiv from Monday"></textarea>
+    </label>
+    <button class="primary">Fill in the form</button>
+  </form>
+</section>
+</html>

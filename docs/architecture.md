@@ -7,7 +7,12 @@
 3. **Work through the to-dos.** Unanswered business emails, most urgent first, with a drafted reply.
    A to-do closes by itself once you answer.
 4. **Browse files.** New OneDrive files get a type and a short summary.
-5. **Browse Zeron reports** (sample data for now) and **ask the AI chat**.
+5. **Find loads and trucks.** For each free truck the app looks for loads on the boards, and for each open load
+   it looks for trucks. OK on an offer shows the contact and drafts an email.
+6. **Keep prices under control.** An email with a price is sent only after a manager sets a target price. An
+   agreed price too far from the target waits for a manager.
+7. **Edit loads and trucks** with a form, or in your own words that the AI turns into a filled-in form.
+8. **Browse Zeron reports** (sample data for now) and **ask the AI chat**.
 
 ## Layers
 
@@ -20,7 +25,7 @@ flowchart TD
     service --> repository["<b>repository</b><br>interfaces to the data"]
     service --> port["<b>port</b><br>interfaces to other systems"]
     web -->|Zeron menu| port
-    infrastructure["<b>infrastructure</b><br>Claude, Graph and Zeron clients"] -.->|implements| port
+    infrastructure["<b>infrastructure</b><br>Claude, Graph, Zeron and load board clients"] -.->|implements| port
     repository --> db[(PostgreSQL)]
     infrastructure --> ext([Claude API, Microsoft Graph])
 ```
@@ -28,8 +33,8 @@ flowchart TD
 | Package | Job |
 |---|---|
 | [web](../src/main/java/com/intermond/web) | Turns requests into calls to services. No business rules, no SQL. |
-| [service](../src/main/java/com/intermond/service) | Syncs, to-dos, confirmations, subscriptions, chat limit. |
-| [port](../src/main/java/com/intermond/port) | What we need from the AI, mailbox, drive and Zeron, as interfaces. |
+| [service](../src/main/java/com/intermond/service) | Syncs, to-dos, confirmations, subscriptions, chat limit, matching, deals and price rules. |
+| [port](../src/main/java/com/intermond/port) | What we need from the AI, mailbox, drive, Zeron and load boards, as interfaces. |
 | [infrastructure](../src/main/java/com/intermond/infrastructure) | The only code that talks to those systems. |
 | [repository](../src/main/java/com/intermond/repository) | Spring Data interfaces with only the methods we use. |
 | [domain](../src/main/java/com/intermond/domain) | Entities and values, used by all layers. |
@@ -40,7 +45,12 @@ secret and collects bursts for 7 seconds. `SyncCoordinator` starts a sync in the
 user. `MailSyncService` analyses only new or changed emails, and `TodoSyncService` updates the to-dos.
 
 The tables are created by [Flyway migrations](../src/main/resources/db/migration). The design is in
-[intermond-database.pdf](intermond-database.pdf).
+[intermond-database.pdf](intermond-database.pdf), without the tables `loads`, `trucks`, `offers` and `deals`.
+
+**How an offer becomes a deal:** `MatchService` asks every `LoadBoard` each 30 minutes, or on the button, and
+picks the best offers. `DealService` starts the deal, sends the email and applies the price rules. The rules
+are plain methods of [Deal](../src/main/java/com/intermond/domain/Deal.java). `Prices` finds prices in an email
+by fixed rules, not with AI. It is a safety net: a bare number such as "1600 is fine" is not recognised.
 
 ## Design patterns
 
@@ -60,8 +70,9 @@ The tables are created by [Flyway migrations](../src/main/resources/db/migration
 
 - **Problem:** the Claude SDK, Microsoft Graph and Zeron each have their own types and errors. Used directly,
   they would spread through the business logic, and every test would make paid calls.
-- **Pattern:** `AiAnalyzer`, `MailClient`, `DriveClient`, `SubscriptionClient` and `ZeronGateway` say what we
-  need. `ClaudeAnalyzer`, the `Graph...Client` classes and `MockZeronGateway` translate that to each system.
+- **Pattern:** `AiAnalyzer`, `MailClient`, `DriveClient`, `SubscriptionClient`, `ZeronGateway` and `LoadBoard` say
+  what we need. `ClaudeAnalyzer`, the `Graph...Client` classes, `MockZeronGateway` and `SampleBoard` translate that
+  to each system. The board offers are invented until we have contracts with the boards.
 - **Why it fits:** changing the AI provider or connecting the real Zeron means one new class. Tests replace
   the interfaces with mocks.
 - **Where:** [port](../src/main/java/com/intermond/port) and

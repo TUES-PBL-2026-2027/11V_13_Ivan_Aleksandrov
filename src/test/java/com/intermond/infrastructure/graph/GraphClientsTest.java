@@ -11,6 +11,8 @@ import com.intermond.domain.MailMessage;
 import com.intermond.domain.WatchHandle;
 import com.intermond.infrastructure.FakeHttpServer;
 import com.intermond.port.FileUnavailableException;
+import com.intermond.port.MailNotSentException;
+import com.intermond.port.NotSignedInException;
 import com.intermond.port.SubscriptionException;
 import java.io.IOException;
 import java.time.OffsetDateTime;
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.web.client.HttpClientErrorException;
+import tools.jackson.databind.json.JsonMapper;
 
 class GraphClientsTest {
 
@@ -166,5 +169,40 @@ class GraphClientsTest {
                 "2026-12-24T10:00:00Z");
         assertThat(server.requests.get(1).method()).isEqualTo("PATCH");
         assertThat(server.requests.get(1).uri()).isEqualTo("/subscriptions/s1");
+    }
+
+    @Test
+    void send_postsTheMessageAsText_andSavesItToSentItems() {
+        server.willReturn(202, "");
+
+        new GraphMailClient(graph).send("oid", "anna@example.test", "Load", "Hello");
+
+        var request = server.requests.get(0);
+        assertThat(request.method()).isEqualTo("POST");
+        assertThat(request.uri()).isEqualTo("/me/sendMail");
+        assertThat(request.authorization()).isEqualTo("Bearer secret");
+        var json = JsonMapper.shared().readTree(request.body());
+        assertThat(json.path("message").path("subject").asString()).isEqualTo("Load");
+        assertThat(json.path("message").path("body").path("contentType").asString()).isEqualTo("Text");
+        assertThat(json.path("message").path("body").path("content").asString()).isEqualTo("Hello");
+        assertThat(json.path("message").path("toRecipients").get(0).path("emailAddress").path("address").asString())
+                .isEqualTo("anna@example.test");
+        assertThat(json.path("saveToSentItems").asBoolean()).isTrue();
+    }
+
+    @Test
+    void send_withoutThePermission_asksToSignInAgain() {
+        server.willReturn(403, "{\"error\":{\"code\":\"ErrorAccessDenied\"}}");
+
+        assertThatThrownBy(() -> new GraphMailClient(graph).send("oid", "anna@example.test", "Load", "Hello"))
+                .isInstanceOf(NotSignedInException.class);
+    }
+
+    @Test
+    void send_otherFailures_areNotSent() {
+        server.willReturn(500, "{}");
+
+        assertThatThrownBy(() -> new GraphMailClient(graph).send("oid", "anna@example.test", "Load", "Hello"))
+                .isInstanceOf(MailNotSentException.class);
     }
 }

@@ -35,7 +35,7 @@ public class TodoService {
         find(entraOid, todoId).close(status);
     }
 
-    /** Only a suggestion: the app has no permission to send email. */
+    /** Only a suggestion: replies are sent by the user, from Outlook. */
     public String draftReply(String entraOid, int todoId) {
         String emailId = find(entraOid, todoId).getEmail().getId();
         return analyzer.draftReply(mailbox.message(entraOid, emailId).text(), companies.ourCompany().orElse(null));

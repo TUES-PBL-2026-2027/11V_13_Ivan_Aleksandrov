@@ -15,13 +15,27 @@ public class UserService {
         this.users = users;
     }
 
-    /** Registers a first-time user, or updates the name of a returning one (names can change in Entra). */
+    /** Registers a first-time user, or updates the name of a returning one. The first user is a manager. */
     @Transactional
     public User recordSignIn(String entraOid, String displayName) {
         Assert.hasText(entraOid, "Entra object id is required");
         Assert.hasText(displayName, "Display name is required");
-        User user = users.findByEntraOid(entraOid).orElseGet(() -> new User(entraOid, displayName));
+        User user = users.findByEntraOid(entraOid).orElseGet(() -> {
+            User created = new User(entraOid, displayName);
+            created.setManager(users.count() == 0);
+            return created;
+        });
         user.rename(displayName);
         return users.save(user);
+    }
+
+    public boolean isManager(String entraOid) {
+        return users.findByEntraOid(entraOid).map(User::isManager).orElse(false);
+    }
+
+    public void requireManager(String entraOid) {
+        if (!isManager(entraOid)) {
+            throw new RefusedException("Only a manager can do this.");
+        }
     }
 }

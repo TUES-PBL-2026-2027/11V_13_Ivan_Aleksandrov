@@ -1,15 +1,22 @@
 package com.intermond.demo;
 
+import com.intermond.domain.Board;
 import com.intermond.domain.FileSummary;
+import com.intermond.domain.FleetChange;
 import com.intermond.domain.InvoiceData;
 import com.intermond.domain.LoadData;
 import com.intermond.domain.MailContext;
 import com.intermond.domain.MailKind;
 import com.intermond.domain.MailRank;
 import com.intermond.domain.MailText;
+import com.intermond.domain.OfferDetails;
+import com.intermond.domain.OfferKind;
+import com.intermond.domain.TruckDetails;
+import com.intermond.domain.TruckStatus;
 import com.intermond.port.AiAnalyzer;
 import com.intermond.port.AiException;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.stream.IntStream;
@@ -67,6 +74,21 @@ class DemoAnalyzer implements AiAnalyzer {
             throw new AiException("Demo failure");
         }
         return "You asked: " + prompt + "\n\nThis is an invented answer.";
+    }
+
+    @Override
+    public FleetChange readFleetChange(String text, List<String> fleet, LocalDate today) {
+        think(200);
+        return new FleetChange(OfferKind.TRUCK, null, null, new TruckDetails("PA 9012 EK", "Volvo FH", "Sofia, BG",
+                today, new BigDecimal("24000.00"), TruckStatus.FREE, null));
+    }
+
+    @Override
+    public OfferDetails readOffer(String ad, LocalDate today) {
+        think(200);
+        return new OfferDetails(Board.SPEDITOR_NET, OfferKind.LOAD, "Demo Client OOD", "Plovdiv, BG", "Hamburg, DE",
+                today.plusDays(2), new BigDecimal("12000.00"), new BigDecimal("1450.00"), "Demo contact",
+                "+359 2 000 0002", "contact2@example.com");
     }
 
     private static void think(long millis) {

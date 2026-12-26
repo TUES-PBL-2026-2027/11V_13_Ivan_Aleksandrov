@@ -5,7 +5,10 @@
   <nav class="tabs" aria-label="Main">
     <a class="tab" th:aria-current="${active == 'zeron'} ? 'page'" href="/zeron">Zeron</a>
     <a class="tab" th:aria-current="${active == 'mail'} ? 'page'" href="/">Mail</a>
+    <a class="tab" th:aria-current="${active == 'speditor'} ? 'page'" href="/speditor">Speditor</a>
+    <a class="tab" th:aria-current="${active == 'fleet'} ? 'page'" href="/fleet">Loads &amp; trucks</a>
     <a class="tab" th:aria-current="${active == 'files'} ? 'page'" href="/files">Files</a>
+    <a class="tab" th:if="${manager}" th:aria-current="${active == 'team'} ? 'page'" href="/team">Team</a>
   </nav>
   <div class="actions">
     <button type="button" data-open="/pending" th:text="|Pending (${pendingCount})|">Pending</button>
@@ -17,6 +20,7 @@
   <button type="button" class="quiet" aria-label="Change company name" onclick="document.getElementById('company-dialog').showModal()">Change</button></p>
 
 <p class="card" role="alert" th:if="${syncFailed}">The last sync failed. Try again, or sign out and in again.</p>
+<p class="card" role="alert" th:if="${notice}" th:text="${notice}"></p>
 
 <main><th:block th:replace="${tab}"></th:block></main>
 

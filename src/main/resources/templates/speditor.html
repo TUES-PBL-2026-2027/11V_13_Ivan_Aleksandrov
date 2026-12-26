@@ -1,0 +1,68 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{app :: frame('speditor', ~{::section})}">
+<section>
+  <h2>Deals in progress</h2>
+  <div class="list" th:unless="${deals.isEmpty()}">
+    <div class="row" th:each="deal : ${deals}">
+      <a th:href="@{/speditor/deal/{id}(id=${deal.id})}"
+         th:text="|${deal.offer.details.origin} to ${deal.offer.details.destination ?: '?'}|"></a>
+      <p>
+        <span th:text="${deal.offer.details.company}"></span> ·
+        <span th:switch="${deal.status.name()}">
+          <span th:case="'OPEN'">Open</span>
+          <span th:case="'PRICE_CHECK'">Waiting for the manager</span>
+          <span th:case="'AGREED'">Agreed</span>
+          <span th:case="'DROPPED'">Dropped</span>
+        </span>
+        <span class="tag" th:if="${deal.targetPrice == null and deal.status.name() != 'AGREED'}">Needs a target price</span>
+      </p>
+    </div>
+  </div>
+  <p class="muted" th:if="${deals.isEmpty()}">No deals in progress.</p>
+
+  <div class="heading">
+    <h2>Offers for our free trucks and open loads</h2>
+    <form method="post" th:action="@{/speditor/search}"><button>Search boards now</button></form>
+  </div>
+  <p class="muted">The board offers are invented samples until the boards are connected.</p>
+
+  <p class="muted" th:if="${matches.isEmpty()}">No free trucks or open loads to match yet.</p>
+  <div class="list" th:each="match : ${matches}">
+    <div class="row">
+      <h3 th:if="${match.truck != null}"
+          th:text="|Free truck ${match.truck.details.plate}, ${match.truck.details.location}|"></h3>
+      <h3 th:if="${match.load != null}"
+          th:text="|Load ${match.load.details.origin} to ${match.load.details.destination}, ${match.load.details.client}|"></h3>
+    </div>
+    <p class="row muted" th:if="${match.offers.isEmpty()}">No offers yet.</p>
+    <div class="row" th:each="offer : ${match.offers}">
+      <p><strong th:text="${offer.details.company}"></strong>
+        <span class="tag" th:text="${offer.details.board?.label() ?: 'Other'}"></span></p>
+      <p th:text="|${offer.details.origin} to ${offer.details.destination ?: 'anywhere'}|"></p>
+      <p>
+        <span th:text="${offer.details.availableOn ?: 'any date'}"></span> ·
+        <span th:text="${offer.details.weightKg == null ? 'weight not given' : offer.details.weightKg.stripTrailingZeros().toPlainString() + ' kg'}"></span> ·
+        <span th:text="${offer.details.price == null ? 'no price' : offer.details.price.stripTrailingZeros().toPlainString() + ' EUR'}"></span>
+      </p>
+      <div class="actions">
+        <form method="post" th:action="@{/speditor/offer/{id}/ok(id=${offer.id})}">
+          <input type="hidden" name="truckId" th:if="${match.truck != null}" th:value="${match.truck?.id}">
+          <input type="hidden" name="loadId" th:if="${match.load != null}" th:value="${match.load?.id}">
+          <button class="primary">OK</button>
+        </form>
+        <form method="post" th:action="@{/speditor/offer/{id}/dismiss(id=${offer.id})}">
+          <button>Not interested</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <h2>Paste an ad</h2>
+  <form method="post" th:action="@{/speditor/ad}">
+    <label>Ad copied from a load board
+      <textarea name="text" rows="6" maxlength="10000" required></textarea>
+    </label>
+    <button class="primary">Read ad</button>
+  </form>
+</section>
+</html>

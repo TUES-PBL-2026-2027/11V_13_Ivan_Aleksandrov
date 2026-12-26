@@ -28,7 +28,7 @@ Open http://localhost:8081. The data is invented and you are already signed in. 
 2. In the [Microsoft Entra admin center](https://entra.microsoft.com), register an app (single tenant):
    - Redirect URIs, type *Web*: `http://localhost:8080/login/oauth2/code/entra` and
      `http://localhost:30080/login/oauth2/code/entra`
-   - Delegated Microsoft Graph permissions: `User.Read`, `Mail.Read`, `Files.Read.All`, `offline_access`
+   - Delegated Microsoft Graph permissions: `User.Read`, `Mail.Read`, `Mail.Send`, `Files.Read.All`, `offline_access`
    - A client secret
 3. Fill in `.env`. Each value is explained there.
 

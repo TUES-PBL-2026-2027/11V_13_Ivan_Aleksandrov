@@ -1,12 +1,15 @@
 package com.intermond.port;
 
 import com.intermond.domain.FileSummary;
+import com.intermond.domain.FleetChange;
 import com.intermond.domain.InvoiceData;
 import com.intermond.domain.LoadData;
 import com.intermond.domain.MailContext;
 import com.intermond.domain.MailKind;
 import com.intermond.domain.MailRank;
 import com.intermond.domain.MailText;
+import com.intermond.domain.OfferDetails;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.OptionalInt;
 
@@ -30,4 +33,10 @@ public interface AiAnalyzer {
     FileSummary summarizeFile(String name, byte[] content);
 
     String chat(String prompt);
+
+    /** Fleet is one line per known load and truck, with its id. */
+    FleetChange readFleetChange(String text, List<String> fleet, LocalDate today);
+
+    /** An advertisement copied from a load board. */
+    OfferDetails readOffer(String ad, LocalDate today);
 }

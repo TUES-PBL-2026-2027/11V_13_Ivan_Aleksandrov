@@ -21,6 +21,7 @@ import com.intermond.domain.User;
 import com.intermond.port.AiAnalyzer;
 import com.intermond.repository.EmailRepository;
 import com.intermond.repository.InvoiceRepository;
+import com.intermond.repository.LoadRepository;
 import com.intermond.repository.PendingConfirmationRepository;
 import com.intermond.repository.RouteRepository;
 import java.math.BigDecimal;
@@ -39,8 +40,9 @@ class ConfirmationServiceTest {
     private final AiAnalyzer analyzer = mock(AiAnalyzer.class);
     private final InvoiceRepository invoices = mock(InvoiceRepository.class);
     private final RouteRepository routes = mock(RouteRepository.class);
+    private final LoadRepository loads = mock(LoadRepository.class);
     private final MailKindHandlers handlers = new MailKindHandlers(
-            List.of(new InvoiceHandler(analyzer, invoices), new LoadHandler(analyzer, routes)));
+            List.of(new InvoiceHandler(analyzer, invoices), new LoadHandler(analyzer, routes, loads)));
     private final ConfirmationService service = new ConfirmationService(emails, pending, companies, handlers);
 
     private final ConfirmationForm form = new ConfirmationForm("Acme", "Acme Ltd", new BigDecimal("99.90"),

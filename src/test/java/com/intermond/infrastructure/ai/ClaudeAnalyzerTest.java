@@ -5,16 +5,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.intermond.domain.FileSummary;
+import com.intermond.domain.FleetChange;
 import com.intermond.domain.InvoiceData;
 import com.intermond.domain.LoadData;
 import com.intermond.domain.MailContext;
 import com.intermond.domain.MailKind;
 import com.intermond.domain.MailRank;
 import com.intermond.domain.MailText;
+import com.intermond.domain.OfferDetails;
+import com.intermond.domain.OfferKind;
 import com.intermond.infrastructure.FakeHttpServer;
 import com.intermond.port.AiException;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -101,6 +105,55 @@ class ClaudeAnalyzerTest {
 
         analyzer.summarizeFile("notes.txt", "call Acme".getBytes());
         assertThat(sentRequest().path("messages").toString()).contains("call Acme").doesNotContain("application/pdf");
+    }
+
+    @Test
+    void readFleetChange_readsTheChangeAndItsDates_andSendsTheFleetAndToday() {
+        claudeSays("""
+                {"kind":"TRUCK","id":1,"plate":"CB1234AB","type":"Van","location":"Sofia, BG",
+                 "freeFrom":"2026-12-28","capacityKg":24000,"status":"FREE","note":null}""");
+
+        FleetChange change = analyzer.readFleetChange("CB1234AB is free in Sofia from Monday",
+                List.of("LOAD 3: Acme, Sofia, BG -> Berlin, DE, OPEN", "TRUCK 1: CB1234AB, Sofia, BG, FREE"),
+                LocalDate.of(2026, 12, 26));
+
+        assertThat(change.kind()).isEqualTo(OfferKind.TRUCK);
+        assertThat(change.id()).isEqualTo(1);
+        assertThat(change.truck().plate()).isEqualTo("CB1234AB");
+        assertThat(change.truck().freeFrom()).isEqualTo(LocalDate.of(2026, 12, 28));
+        assertThat(sentRequest().path("messages").toString()).contains("2026-12-26", "CB1234AB is free in Sofia",
+                "LOAD 3: Acme, Sofia, BG -> Berlin, DE, OPEN", "TRUCK 1: CB1234AB, Sofia, BG, FREE");
+    }
+
+    @Test
+    void readFleetChange_unreadableDatesBecomeNull() {
+        claudeSays("""
+                {"kind":"TRUCK","id":null,"plate":"CB1234AB","location":"Sofia, BG",
+                 "freeFrom":"next week","status":"FREE"}""");
+
+        FleetChange change = analyzer.readFleetChange("CB1234AB, Sofia, next week", List.of(),
+                LocalDate.of(2026, 12, 26));
+
+        assertThat(change.truck().freeFrom()).isNull();
+    }
+
+    @Test
+    void readOffer_readsAnAdvertisement_andAsksForPlacesAsTownAndCountry() {
+        claudeSays("""
+                {"kind":"TRUCK","company":"Gabrovo Trans","origin":"Gabrovo, BG","destination":null,
+                 "availableOn":"2027-01-04","weightKg":24000,"price":null,"contactName":"Petar",
+                 "phone":"+359 2 000 0002","email":"p@trans.test"}""");
+
+        OfferDetails offer = analyzer.readOffer("Truck 24 t free in Gabrovo on 4 Jan", LocalDate.of(2026, 12, 26));
+
+        assertThat(offer.kind()).isEqualTo(OfferKind.TRUCK);
+        assertThat(offer.company()).isEqualTo("Gabrovo Trans");
+        assertThat(offer.origin()).isEqualTo("Gabrovo, BG");
+        assertThat(offer.availableOn()).isEqualTo(LocalDate.of(2027, 1, 4));
+        assertThat(offer.weightKg()).isEqualByComparingTo("24000");
+        assertThat(offer.price()).isNull();
+        assertThat(offer.email()).isEqualTo("p@trans.test");
+        assertThat(sentRequest().path("messages").toString()).contains("2026-12-26", "Town, CC");
     }
 
     @Test

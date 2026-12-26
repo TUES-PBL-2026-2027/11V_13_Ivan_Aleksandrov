@@ -24,6 +24,8 @@ public class User {
     @Column(insertable = false, updatable = false)
     private OffsetDateTime createdAt;
 
+    private boolean manager;
+
     protected User() {
     }
 
@@ -46,5 +48,13 @@ public class User {
 
     public void rename(String displayName) {
         this.displayName = displayName;
+    }
+
+    public boolean isManager() {
+        return manager;
+    }
+
+    public void setManager(boolean manager) {
+        this.manager = manager;
     }
 }

@@ -38,7 +38,7 @@ public class ChatService {
         return analyzer.chat(prompt);
     }
 
-    private boolean mayAsk(String entraOid) {
+    boolean mayAsk(String entraOid) {
         Instant now = clock.instant();
         Deque<Instant> sent = recent.computeIfAbsent(entraOid, oid -> new ArrayDeque<>());
         synchronized (sent) {

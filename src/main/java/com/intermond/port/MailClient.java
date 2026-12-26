@@ -3,7 +3,7 @@ package com.intermond.port;
 import com.intermond.domain.MailMessage;
 import java.util.List;
 
-/** Reads a user's mailbox. Methods throw {@link NotSignedInException} if the user must sign in again. */
+/** Reads and sends a user's mail. Methods throw {@link NotSignedInException} if the user must sign in again. */
 public interface MailClient {
 
     /** Newest received emails. */
@@ -16,4 +16,7 @@ public interface MailClient {
 
     /** The user's own replies in one conversation, oldest first. */
     List<MailMessage> replies(String entraOid, String conversationId);
+
+    /** Throws {@link MailNotSentException} if Outlook refuses. */
+    void send(String entraOid, String to, String subject, String text);
 }

@@ -1,0 +1,26 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{app :: frame('fleet', ~{::section})}">
+<section>
+  <p><a th:href="@{/fleet}">Back to loads and trucks</a></p>
+  <h2 th:text="${id == null} ? 'New truck' : 'Edit truck'">Truck</h2>
+
+  <form method="post" th:action="@{/fleet/truck}">
+    <input type="hidden" name="id" th:if="${id != null}" th:value="${id}">
+    <input type="hidden" name="version" th:if="${version != null}" th:value="${version}">
+    <label>Plate<input name="plate" th:value="${form?.plate}" required></label>
+    <label>Type<input name="type" th:value="${form?.type}"></label>
+    <label>Location (Town, CC)<input name="location" th:value="${form?.location}" required></label>
+    <label>Free from<input name="freeFrom" type="date" th:value="${form?.freeFrom}"></label>
+    <label>Capacity (kg)<input name="capacityKg" type="number" step="0.01" min="0" th:value="${form?.capacityKg?.stripTrailingZeros()?.toPlainString()}"></label>
+    <label>Status
+      <select name="status">
+        <option value="FREE" th:selected="${form?.status?.name() == 'FREE'}">Free</option>
+        <option value="BUSY" th:selected="${form?.status?.name() == 'BUSY'}">Busy</option>
+        <option value="SERVICE" th:selected="${form?.status?.name() == 'SERVICE'}">Service</option>
+      </select>
+    </label>
+    <label>Note<textarea name="note" rows="3" th:text="${form?.note}"></textarea></label>
+    <button class="primary">Save truck</button>
+  </form>
+</section>
+</html>
