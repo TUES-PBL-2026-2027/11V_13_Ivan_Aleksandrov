@@ -10,7 +10,7 @@
         <span th:text="${deal.offer.details.company}"></span> ·
         <span th:switch="${deal.status.name()}">
           <span th:case="'OPEN'">Open</span>
-          <span th:case="'PRICE_CHECK'">Waiting for the manager</span>
+          <span th:case="'PRICE_CHECK'">Waiting for a client-admin</span>
           <span th:case="'AGREED'">Agreed</span>
           <span th:case="'DROPPED'">Dropped</span>
         </span>

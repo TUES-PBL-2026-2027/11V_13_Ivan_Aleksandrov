@@ -163,6 +163,23 @@ class RepositoryTest {
                 .hasMessageContaining("todos_status_check");
     }
 
+    @Test
+    void upgradeToRoles_makesTheFirstManagerAppManager_andTheOtherManagersClientAdmins() {
+        var fresh = new DriverManagerDataSource(postgres.getJdbcUrl() + "&currentSchema=upgrade_roles",
+                postgres.getUsername(), postgres.getPassword());
+        FluentConfiguration flyway = Flyway.configure().dataSource(fresh);
+        JdbcTemplate sql = new JdbcTemplate(fresh);
+        flyway.target("5").load().migrate();
+        sql.update("insert into users (entra_oid, display_name, manager) values ('oid-staff', 'Staff', false)");
+        sql.update("insert into users (entra_oid, display_name, manager) values ('oid-boss', 'Boss', true)");
+        sql.update("insert into users (entra_oid, display_name, manager) values ('oid-second', 'Second', true)");
+
+        flyway.target("6").load().migrate();
+
+        assertThat(sql.queryForList("select role from users order by id", String.class))
+                .containsExactly("employee", "app_manager", "client_admin");
+    }
+
     private Email email(String id, User user, OffsetDateTime receivedAt) {
         Email mail = new Email(id, user, receivedAt);
         mail.analysed("Subject " + id, "", "hash-" + id, MailKind.LOAD, Map.of());

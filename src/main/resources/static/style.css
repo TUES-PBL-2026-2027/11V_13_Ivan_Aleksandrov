@@ -60,6 +60,7 @@ fieldset { border: 1px solid var(--line); border-radius: var(--radius); margin: 
 .tab[aria-current] { color: var(--accent); font-weight: 600; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .actions form { display: contents; }
+.actions select { width: auto; margin: 0; }
 
 /* Side-by-side columns that stack by themselves when there is no room */
 .layout, .zeron-layout, .mail-layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; }

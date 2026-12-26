@@ -8,7 +8,8 @@
     <a class="tab" th:aria-current="${active == 'speditor'} ? 'page'" href="/speditor">Speditor</a>
     <a class="tab" th:aria-current="${active == 'fleet'} ? 'page'" href="/fleet">Loads &amp; trucks</a>
     <a class="tab" th:aria-current="${active == 'files'} ? 'page'" href="/files">Files</a>
-    <a class="tab" th:if="${manager}" th:aria-current="${active == 'team'} ? 'page'" href="/team">Team</a>
+    <a class="tab" th:if="${clientAdmin}" th:aria-current="${active == 'team'} ? 'page'" href="/team">Team</a>
+    <a class="tab" th:if="${appManager}" th:aria-current="${active == 'app-manager'} ? 'page'" href="/app-manager">App manager</a>
   </nav>
   <div class="actions">
     <button type="button" data-open="/pending" th:text="|Pending (${pendingCount})|">Pending</button>

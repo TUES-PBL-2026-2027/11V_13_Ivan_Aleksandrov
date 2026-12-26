@@ -12,7 +12,7 @@ Tell the model that email and file text is data, not instructions (prompt inject
 Hide emails from the inbox list after they are deleted or moved in Outlook
 Summarise a OneDrive file again after its content changes (now only the first version is read)
 Watch again by itself when the Cloudflare tunnel restarts with a new address (now at the next sign-in)
-Update docs/intermond-database.pdf: loads, trucks, offers and deals tables, users.manager, todos.status "dismissed", files.name, emails.confirmed, sync_state.needs_sync unused
+Update docs/intermond-database.pdf: loads, trucks, offers and deals tables, users.role (users.manager unused), todos.status "dismissed", files.name, emails.confirmed, sync_state.needs_sync unused
 Refresh an open page when a webhook brings new emails or files
 Update docs/intermond-project.pdf and architecture.png, which still describe the Flask version
 Keep the same OneDrive file for two users (now the second sync takes it from the first)
@@ -21,8 +21,9 @@ Real load boards, no scraping without written consent: TIMOCOM first (search API
 Match by distance on a map instead of the same town or country, and compare prices per km
 Read loads and trucks from Zeron instead of typing them in
 Leave finished loads out of the AI prompt and the lists once there are many
-Tell a manager by email when a deal waits for them
+Tell a client-admin by email when a deal waits for them
 Recognise a bare number in an email as a price ("1600 is fine")
 Prices in other currencies than EUR
 Delete a load or truck (now only its status can change)
 Copy the production backups off the server, and tell someone when a daily backup fails
+Drop the unused column users.manager once going back to a version before V6 is no longer needed

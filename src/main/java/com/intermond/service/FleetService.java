@@ -2,6 +2,7 @@ package com.intermond.service;
 
 import com.intermond.domain.Load;
 import com.intermond.domain.LoadDetails;
+import com.intermond.domain.Role;
 import com.intermond.domain.Truck;
 import com.intermond.domain.TruckDetails;
 import com.intermond.repository.LoadRepository;
@@ -82,7 +83,7 @@ public class FleetService {
 
     @Transactional
     public void setTarget(String entraOid, int loadId, BigDecimal target) {
-        userService.requireManager(entraOid);
+        userService.require(entraOid, Role.CLIENT_ADMIN);
         if (target == null || target.signum() <= 0) {
             throw new RefusedException("The target price must be above 0.");
         }

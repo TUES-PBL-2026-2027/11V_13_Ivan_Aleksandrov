@@ -152,7 +152,7 @@ Before that:
 - Add `https://<domain>/login/oauth2/code/entra` as a redirect URI in Entra.
 - Open ports 80 and 443, and point the domain to the server.
 - Back up the database of the old Python version. Its tables differ from the new ones.
-- Sign in first yourself: the first user becomes the manager.
+- Sign in first yourself: the first user becomes the app-manager, who makes others client-admins.
 
 - For automatic deploys, make a key pair. The private key is the secret `PRODUCTION_SSH_KEY`. The public key goes
   in `~/.ssh/authorized_keys` of `deploy`, on one line that starts with

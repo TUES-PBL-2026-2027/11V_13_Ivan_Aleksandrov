@@ -28,6 +28,7 @@ import com.intermond.domain.LoadDetails;
 import com.intermond.domain.LoadStatus;
 import com.intermond.domain.OfferDetails;
 import com.intermond.domain.OfferKind;
+import com.intermond.domain.Role;
 import com.intermond.domain.TruckDetails;
 import com.intermond.domain.TruckStatus;
 import com.intermond.port.AiAnalyzer;
@@ -69,7 +70,8 @@ class SpeditorFlowTest {
     private static final String DANUBE = "Danube Trade";
     private static final String GABROVO = "Gabrovo Trans";
     private static final String TOO_FAR = "800 EUR is too far from the target price.";
-    private static final String NOT_MANAGER = "Only a manager can do this.";
+    private static final String NOT_CLIENT_ADMIN = "Only a client-admin can do this.";
+    private static final String NOT_APP_MANAGER = "Only an app-manager can do this.";
 
     /** A load offer from a board: we earn money, so the price must not drop far below our target. */
     private static final OfferDetails DANUBE_LOAD = new OfferDetails(Board.TRANS_EU, OfferKind.LOAD, DANUBE, "Ruse, BG",
@@ -110,10 +112,10 @@ class SpeditorFlowTest {
 
     @BeforeEach
     void managerAndSpeditorWithOneFreeTruckAndOneContractLoad() {
+        users.recordSignIn("oid-admin", "Anna");
         users.recordSignIn("oid-boss", "Maria");
         users.recordSignIn("oid-ivan", "Ivan");
-        userRepository.findByEntraOid("oid-boss").orElseThrow().setManager(true);
-        userRepository.findByEntraOid("oid-ivan").orElseThrow().setManager(false);
+        userRepository.findByEntraOid("oid-boss").orElseThrow().setRole(Role.CLIENT_ADMIN);
         ivanId = userRepository.findByEntraOid("oid-ivan").orElseThrow().getId();
 
         fleet.saveTruck(null, null, new TruckDetails("RS1111AA", "Van", "Ruse, BG", null,
@@ -144,17 +146,17 @@ class SpeditorFlowTest {
     }
 
     @Test
-    void emailWithoutPriceIsSentAtOnce_andAPriceWaitsForTheManagersTarget() throws Exception {
+    void emailWithoutPriceIsSentAtOnce_andAPriceWaitsForTheClientAdminsTarget() throws Exception {
         int deal = okWithTruck(pasteDanubeLoad());
 
         call("oid-ivan", "/speditor/deal/" + deal + "/send", "text", "Is the truck still free on Monday?")
                 .andExpect(redirectedUrl("/speditor/deal/" + deal));
 
         call("oid-ivan", "/speditor/deal/" + deal + "/send", "text", "You ask for 1000 EUR.")
-                .andExpect(flash().attribute("notice", "A manager must set the target price first."))
+                .andExpect(flash().attribute("notice", "A client-admin must set the target price first."))
                 .andExpect(flash().attribute("text", "You ask for 1000 EUR."));
         call("oid-ivan", "/speditor/deal/" + deal + "/target", "price", "1000")
-                .andExpect(flash().attribute("notice", NOT_MANAGER));
+                .andExpect(flash().attribute("notice", NOT_CLIENT_ADMIN));
         call("oid-boss", "/speditor/deal/" + deal + "/target", "price", "1000")
                 .andExpect(redirectedUrl("/speditor/deal/" + deal));
 
@@ -169,7 +171,7 @@ class SpeditorFlowTest {
     }
 
     @Test
-    void agreedPriceTooFar_waitsForAManager_andThenMakesTheTruckBusyAndTheLoadAssigned() throws Exception {
+    void agreedPriceTooFar_waitsForAClientAdmin_andThenMakesTheTruckBusyAndTheLoadAssigned() throws Exception {
         int deal = okWithTruck(pasteDanubeLoad());
         call("oid-boss", "/speditor/deal/" + deal + "/target", "price", "1000")
                 .andExpect(redirectedUrl("/speditor/deal/" + deal));
@@ -180,7 +182,7 @@ class SpeditorFlowTest {
         assertThat(fleet.truck(truckId).getDetails().status()).isEqualTo(TruckStatus.FREE);
 
         call("oid-ivan", "/speditor/deal/" + deal + "/approve")
-                .andExpect(flash().attribute("notice", NOT_MANAGER));
+                .andExpect(flash().attribute("notice", NOT_CLIENT_ADMIN));
         call("oid-boss", "/speditor/deal/" + deal + "/approve")
                 .andExpect(redirectedUrl("/speditor/deal/" + deal));
 
@@ -205,7 +207,7 @@ class SpeditorFlowTest {
     }
 
     @Test
-    void truckOffer_agreedTooFar_isRejectedByTheManager_andTheLoadStaysOpen() throws Exception {
+    void truckOffer_agreedTooFar_isRejectedByTheClientAdmin_andTheLoadStaysOpen() throws Exception {
         int deal = okWithLoad(pasteGabrovoTruck());
 
         call("oid-ivan", "/speditor/deal/" + deal + "/price", "price", "800")
@@ -228,17 +230,26 @@ class SpeditorFlowTest {
     }
 
     @Test
-    void nonManagers_cannotChangeTargetsOrTheTeam_managersCan() throws Exception {
+    void employeesAndClientAdmins_cannotOpenTheAppManagerMenuOrGiveRoles_appManagerCan() throws Exception {
         call("oid-ivan", "/fleet/load/" + loadId + "/target", "price", "900")
-                .andExpect(flash().attribute("notice", NOT_MANAGER));
+                .andExpect(flash().attribute("notice", NOT_CLIENT_ADMIN));
         call("oid-ivan", "/team/tolerance", "percent", "10")
-                .andExpect(flash().attribute("notice", NOT_MANAGER));
-        call("oid-ivan", "/team/" + ivanId + "/manager", "manager", "true")
-                .andExpect(flash().attribute("notice", NOT_MANAGER));
-        assertThat(users.isManager("oid-ivan")).isFalse();
+                .andExpect(flash().attribute("notice", NOT_CLIENT_ADMIN));
+        web.perform(get("/app-manager").with(user("oid-ivan"))).andExpect(flash().attribute("notice", NOT_APP_MANAGER));
+        web.perform(get("/app-manager").with(user("oid-boss"))).andExpect(flash().attribute("notice", NOT_APP_MANAGER));
+        call("oid-boss", "/app-manager/" + ivanId + "/role", "role", "CLIENT_ADMIN")
+                .andExpect(flash().attribute("notice", NOT_APP_MANAGER));
+        call("oid-ivan", "/app-manager/" + ivanId + "/role", "role", "CLIENT_ADMIN")
+                .andExpect(flash().attribute("notice", NOT_APP_MANAGER));
+        assertThat(users.has("oid-ivan", Role.CLIENT_ADMIN)).isFalse();
 
-        call("oid-boss", "/team/" + ivanId + "/manager", "manager", "true");
-        assertThat(users.isManager("oid-ivan")).isTrue();
+        web.perform(get("/app-manager").with(user("oid-admin"))).andExpect(status().isOk())
+                .andExpect(view().name("app_manager"))
+                .andExpect(content().string(containsString("Ivan")))
+                .andExpect(content().string(containsString("Maria")));
+        call("oid-admin", "/app-manager/" + ivanId + "/role", "role", "CLIENT_ADMIN")
+                .andExpect(redirectedUrl("/app-manager"));
+        assertThat(users.has("oid-ivan", Role.CLIENT_ADMIN)).isTrue();
     }
 
     @Test

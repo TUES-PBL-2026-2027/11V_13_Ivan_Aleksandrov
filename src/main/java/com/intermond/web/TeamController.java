@@ -6,7 +6,6 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -24,13 +23,6 @@ public class TeamController {
         model.addAttribute("users", team.all());
         model.addAttribute("tolerance", team.tolerance());
         return "team";
-    }
-
-    @PostMapping("/team/{id}/manager")
-    public String manager(@AuthenticationPrincipal OidcUser user, @PathVariable int id,
-            @RequestParam boolean manager) {
-        team.setManager(user.getName(), id, manager);
-        return "redirect:/team";
     }
 
     @PostMapping("/team/tolerance")

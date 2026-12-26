@@ -24,7 +24,7 @@ public class User {
     @Column(insertable = false, updatable = false)
     private OffsetDateTime createdAt;
 
-    private boolean manager;
+    private Role role = Role.EMPLOYEE;
 
     protected User() {
     }
@@ -50,11 +50,11 @@ public class User {
         this.displayName = displayName;
     }
 
-    public boolean isManager() {
-        return manager;
+    public Role getRole() {
+        return role;
     }
 
-    public void setManager(boolean manager) {
-        this.manager = manager;
+    public void setRole(Role role) {
+        this.role = role;
     }
 }

@@ -9,10 +9,12 @@
 4. **Browse files.** New OneDrive files get a type and a short summary.
 5. **Find loads and trucks.** For each free truck the app looks for loads on the boards, and for each open load
    it looks for trucks. OK on an offer shows the contact and drafts an email.
-6. **Keep prices under control.** An email with a price is sent only after a manager sets a target price. An
-   agreed price too far from the target waits for a manager.
+6. **Keep prices under control.** An email with a price is sent only after a client-admin sets a target price. An
+   agreed price too far from the target waits for a client-admin.
 7. **Edit loads and trucks** with a form, or in your own words that the AI turns into a filled-in form.
 8. **Browse Zeron reports** (sample data for now) and **ask the AI chat**.
+9. **Give out rights.** The app-manager makes accounts client-admins in the App manager menu. Everyone else is an
+   employee. One installation serves one client.
 
 ## Layers
 

@@ -8,6 +8,7 @@ import com.intermond.domain.LoadStatus;
 import com.intermond.domain.Offer;
 import com.intermond.domain.OfferDetails;
 import com.intermond.domain.OfferKind;
+import com.intermond.domain.Role;
 import com.intermond.domain.Truck;
 import com.intermond.domain.TruckStatus;
 import com.intermond.domain.User;
@@ -106,7 +107,7 @@ public class DealService {
         for (BigDecimal price : Prices.in(text)) {
             if (!deal.allows(price, tolerance)) {
                 if (deal.getTargetPrice() == null) {
-                    throw new RefusedException("A manager must set the target price first.");
+                    throw new RefusedException("A client-admin must set the target price first.");
                 }
                 throw new RefusedException(plain(price) + " EUR is too far from the target price.");
             }
@@ -128,7 +129,7 @@ public class DealService {
 
     @Transactional
     public void setTarget(String entraOid, int id, BigDecimal price) {
-        userService.requireManager(entraOid);
+        userService.require(entraOid, Role.CLIENT_ADMIN);
         Deal deal = changeable(id);
         if (price == null || price.signum() <= 0) {
             throw new RefusedException("The target price must be above 0.");
@@ -143,7 +144,7 @@ public class DealService {
 
     @Transactional
     public void approve(String entraOid, int id) {
-        userService.requireManager(entraOid);
+        userService.require(entraOid, Role.CLIENT_ADMIN);
         Deal deal = priceCheck(id);
         deal.approve();
         assign(deal);
@@ -152,7 +153,7 @@ public class DealService {
 
     @Transactional
     public void reject(String entraOid, int id) {
-        userService.requireManager(entraOid);
+        userService.require(entraOid, Role.CLIENT_ADMIN);
         Deal deal = priceCheck(id);
         deal.reject();
         deals.save(deal);

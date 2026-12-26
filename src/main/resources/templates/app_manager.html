@@ -1,0 +1,29 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{app :: frame('app-manager', ~{::section})}">
+<section>
+  <h2>Accounts</h2>
+  <p class="muted">People appear here after they sign in once.</p>
+  <div class="list">
+    <div class="row" th:each="person : ${users}">
+      <strong th:text="${person.displayName}"></strong>
+      <span class="tag" th:text="${person.role.label()}"></span>
+      <span class="muted" th:if="${person.entraOid == me}">You. Another app-manager must change your role.</span>
+      <div class="actions" th:unless="${person.entraOid == me}">
+        <form method="post" th:action="@{/app-manager/{id}/role(id=${person.id})}">
+          <select name="role" th:aria-label="|Role of ${person.displayName}|">
+            <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.label()}" th:selected="${person.role == r}"></option>
+          </select>
+          <button>Save</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>What the roles may do</h3>
+    <p><strong>Employee:</strong> works with loads, trucks, the speditor and the mail.</p>
+    <p><strong>Client-admin:</strong> sets target prices, approves or rejects deals, and the allowed price difference.</p>
+    <p><strong>App-manager:</strong> does everything a client-admin does, and sets the roles on this page.</p>
+  </div>
+</section>
+</html>

@@ -33,7 +33,7 @@
   <div class="card" th:if="${id != null}">
     <h3>Target price</h3>
     <p>Current: <strong th:text="${target == null ? 'not set' : target.stripTrailingZeros().toPlainString() + ' EUR'}"></strong></p>
-    <form method="post" th:if="${manager}" th:action="@{/fleet/load/{id}/target(id=${id})}">
+    <form method="post" th:if="${clientAdmin}" th:action="@{/fleet/load/{id}/target(id=${id})}">
       <label>Target price (EUR)<input name="price" type="number" step="0.01" min="0.01" required></label>
       <button>Set target price</button>
     </form>

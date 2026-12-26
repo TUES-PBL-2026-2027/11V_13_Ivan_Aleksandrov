@@ -71,7 +71,7 @@ public class Deal {
         this.load = load;
     }
 
-    /** Exactly the price a manager approved, or close enough to the target. */
+    /** Exactly the price a client-admin approved, or close enough to the target. */
     public boolean allows(BigDecimal price, int tolerancePercent) {
         if (approved && agreedPrice != null && price.compareTo(agreedPrice) == 0) {
             return true;

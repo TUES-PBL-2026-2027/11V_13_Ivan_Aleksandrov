@@ -17,7 +17,5 @@ public interface UserRepository extends Repository<User, Integer> {
 
     long count();
 
-    long countByManagerTrue();
-
     User save(User user);
 }

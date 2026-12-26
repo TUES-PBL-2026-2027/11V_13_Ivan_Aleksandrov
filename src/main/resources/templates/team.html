@@ -5,20 +5,14 @@
   <div class="list">
     <div class="row" th:each="person : ${users}">
       <strong th:text="${person.displayName}"></strong>
-      <span class="tag" th:if="${person.manager}">Manager</span>
-      <div class="actions" th:if="${manager}">
-        <form method="post" th:action="@{/team/{id}/manager(id=${person.id})}">
-          <input type="hidden" name="manager" th:value="${!person.manager}">
-          <button th:text="${person.manager} ? 'Remove manager' : 'Make manager'">Make manager</button>
-        </form>
-      </div>
+      <span class="tag" th:if="${person.role.name() != 'EMPLOYEE'}" th:text="${person.role.label()}"></span>
     </div>
   </div>
 
   <div class="card">
     <h3>Allowed price difference</h3>
     <p>An email or agreed price may differ from the target by this much: <strong th:text="${tolerance}"></strong>%.</p>
-    <form method="post" th:if="${manager}" th:action="@{/team/tolerance}">
+    <form method="post" th:if="${clientAdmin}" th:action="@{/team/tolerance}">
       <label>Percent (0 to 100)<input name="percent" type="number" min="0" max="100" th:value="${tolerance}" required></label>
       <button class="primary">Save</button>
     </form>

@@ -1,5 +1,6 @@
 package com.intermond.web;
 
+import com.intermond.domain.Role;
 import com.intermond.service.CompanyService;
 import com.intermond.service.ConfirmationService;
 import com.intermond.service.UserService;
@@ -9,7 +10,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
-/** Supplies what the frame around every tab shows: the user, our company, the pending count and whether they manage. */
+/** Supplies what the frame around every tab shows: the user, our company, the pending count and the roles. */
 @ControllerAdvice
 public class FrameAdvice {
 
@@ -31,6 +32,7 @@ public class FrameAdvice {
         model.addAttribute("userName", SignInSuccessHandler.displayName(user));
         model.addAttribute("ourCompany", companies.ourCompany().orElse(null));
         model.addAttribute("pendingCount", confirmations.pendingCount(user.getName()));
-        model.addAttribute("manager", users.isManager(user.getName()));
+        model.addAttribute("clientAdmin", users.has(user.getName(), Role.CLIENT_ADMIN));
+        model.addAttribute("appManager", users.has(user.getName(), Role.APP_MANAGER));
     }
 }

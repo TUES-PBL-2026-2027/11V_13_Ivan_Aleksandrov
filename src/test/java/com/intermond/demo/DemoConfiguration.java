@@ -62,6 +62,7 @@ class DemoConfiguration {
             FleetService fleet, MatchService matches) {
         return args -> {
             users.recordSignIn(OID, NAME);
+            users.recordSignIn("demo-colleague", "Maria Petrova");
             companies.setOurCompany("Demo Freight");
             syncs.requestMailSync(OID, 10);
             syncs.requestFileSync(OID);
