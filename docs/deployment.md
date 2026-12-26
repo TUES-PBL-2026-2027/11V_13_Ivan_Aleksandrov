@@ -103,7 +103,7 @@ More about the pipeline: [intermond-cicd.pdf](intermond-cicd.pdf).
 
 **Every push to `main` deploys to https://app.interfreight.cloud** once the tests pass. The job `production` runs
 [deploy.sh](../deploy/production/deploy.sh) on the server. If the new version is not healthy within two minutes,
-the script goes back to the old one and the job fails. A migration of the database is not undone.
+the script goes back to the old one and the job fails. A migration of the database is not undone; [restore the backup](#backups) for that.
 
 The key in the GitHub secret `PRODUCTION_SSH_KEY` can only run this script, and the script only accepts commits
 of `main`. To go back by hand, re-run the `production` job of an older pipeline run.
@@ -116,6 +116,27 @@ Caddy serves HTTPS on ports 80 and 443, and the app publishes no port of its own
 | Show what runs | `docker compose ps` |
 | Follow the app's log | `docker compose logs -f web` |
 | Deploy a commit by hand | `bash deploy/production/deploy.sh <commit SHA>` |
+
+### Backups
+
+The service `backup` saves the database in `~/backups` on the server every day, and before each deploy. If the
+backup before a deploy fails, nothing is deployed. Backups are kept for 14 days. They are on the same disk as
+the database, so turn on *Backups* for the server in the Hetzner Console too (paid), in case the disk is lost.
+
+| Task, on the server in `~/intermond` | Command |
+|---|---|
+| Show the backups | `ls -lh ~/backups` |
+| Make one now | `docker compose exec backup sh /scripts/backup.sh` |
+| See if they work | `docker compose logs backup` |
+
+**Restore.** This replaces the data in the database with the data of the backup:
+
+```sh
+docker compose exec backup sh /scripts/backup.sh
+docker compose stop web
+docker compose exec backup sh -c 'pg_restore --clean --if-exists -d "$PGDATABASE" /backups/<file>'
+docker compose start web
+```
 
 ### A new server
 

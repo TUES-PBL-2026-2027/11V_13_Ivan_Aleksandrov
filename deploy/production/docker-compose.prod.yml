@@ -15,6 +15,28 @@ services:
   db:
     mem_limit: 192m
 
+  # A backup at every start and every day, in ~/backups on the server.
+  backup:
+    image: postgres:16
+    user: "1000:1000"   # the server's user "deploy", so that it can copy the files
+    init: true
+    mem_limit: 64m
+    command: sh -c 'while true; do sh /scripts/backup.sh && sleep 86400 || sleep 600; done'
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+    volumes:
+      - ./deploy/production:/scripts:ro
+      - ${HOME}/backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - intermond-net
+    restart: unless-stopped
+
   caddy:
     image: caddy:2
     mem_limit: 96m

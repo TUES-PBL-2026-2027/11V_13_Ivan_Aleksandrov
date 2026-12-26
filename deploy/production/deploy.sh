@@ -31,6 +31,13 @@ main() {
     git merge-base --is-ancestor "$sha" origin/main || { echo "Not a commit of main"; exit 2; }
 
     previous=$(sed -n 's/^IMAGE=.*://p' .env)
+    mkdir -p ~/backups
+    git checkout -qf "$sha"
+    if ! docker compose run --rm -T --no-deps backup sh /scripts/backup.sh </dev/null; then
+        git checkout -qf "$previous"
+        echo "The backup failed, so nothing was deployed"
+        exit 1
+    fi
     if start "$sha"; then
         echo "Running $sha"
         docker images --format '{{.Repository}}:{{.Tag}}' | grep '/intermond:' | grep -v -e "$sha" -e "$previous" |

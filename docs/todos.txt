@@ -25,4 +25,4 @@ Tell a manager by email when a deal waits for them
 Recognise a bare number in an email as a price ("1600 is fine")
 Prices in other currencies than EUR
 Delete a load or truck (now only its status can change)
-Back up the production database every day (Hetzner), and before each deploy
+Copy the production backups off the server, and tell someone when a daily backup fails
