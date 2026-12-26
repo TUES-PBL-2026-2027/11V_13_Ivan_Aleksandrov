@@ -57,3 +57,24 @@ jobs:
           kubectl apply -k deploy/k8s
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           kubectl -n intermond rollout status deployment/web --timeout=180s
+
+  production:
+    needs: image
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://app.interfreight.cloud
+    concurrency: production   # never two deploys at once
+    steps:
+      # The key can only run deploy/production/deploy.sh on the server. The commit SHA is its argument.
+      - name: Deploy this commit's image to Hetzner
+        env:
+          KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+          HOST: app.interfreight.cloud
+          HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHOoX5ZmbCudND57Io1uqS+bLlZlo1gkDxoKjfGE3pn/
+        run: |
+          umask 077
+          echo "$KEY" > key
+          echo "$HOST $HOST_KEY" > known_hosts
+          ssh -i key -o UserKnownHostsFile=known_hosts -o ServerAliveInterval=15 "deploy@$HOST" "$GITHUB_SHA"

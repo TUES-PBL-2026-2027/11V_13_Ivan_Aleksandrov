@@ -73,6 +73,7 @@ Every push to `main` or `java-rewrite` runs [ci-cd.yml](../.github/workflows/ci-
 ```mermaid
 flowchart LR
     push([git push]) --> test[build-test<br>GitHub runner] --> image[image<br>push to Docker Hub,<br>tag = commit SHA] --> deploy[deploy<br>runner on the PC] --> k8s[Kubernetes<br>rolling update]
+    image -->|only main| production[production<br>GitHub runner] --> hetzner[Hetzner<br>app.interfreight.cloud]
 ```
 
 A pull request runs only the tests.
@@ -100,14 +101,29 @@ More about the pipeline: [intermond-cicd.pdf](intermond-cicd.pdf).
 
 ## Production (Compose + Caddy)
 
-**Not deployed from this branch yet**, and not part of the pipeline. On the server, Caddy serves HTTPS on
-ports 80 and 443, and the app publishes no port of its own.
+**Every push to `main` deploys to https://app.interfreight.cloud** once the tests pass. The job `production` runs
+[deploy.sh](../deploy/production/deploy.sh) on the server. If the new version is not healthy within two minutes,
+the script goes back to the old one and the job fails. A migration of the database is not undone.
+
+The key in the GitHub secret `PRODUCTION_SSH_KEY` can only run this script, and the script only accepts commits
+of `main`. To go back by hand, re-run the `production` job of an older pipeline run.
+
+Caddy serves HTTPS on ports 80 and 443, and the app publishes no port of its own. The app is in `~/intermond`:
+
+| Task, on the server in `~/intermond` | Command |
+|---|---|
+| Use both Compose files | `export COMPOSE_FILE=docker-compose.yml:deploy/production/docker-compose.prod.yml` |
+| Show what runs | `docker compose ps` |
+| Follow the app's log | `docker compose logs -f web` |
+| Deploy a commit by hand | `bash deploy/production/deploy.sh <commit SHA>` |
+
+### A new server
 
 ```sh
 docker compose -f docker-compose.yml -f deploy/production/docker-compose.prod.yml up -d
 ```
 
-Before that, on the server:
+Before that:
 
 - Clone the repository and fill in `.env` with new passwords. Add three lines:
   `DOMAIN=app.interfreight.cloud`, `NOTIFICATION_URL=https://<domain>/graph/notifications` and
@@ -117,4 +133,6 @@ Before that, on the server:
 - Back up the database of the old Python version. Its tables differ from the new ones.
 - Sign in first yourself: the first user becomes the manager.
 
-**Update:** change `IMAGE` in `.env` and run the same command again.
+- For automatic deploys, make a key pair. The private key is the secret `PRODUCTION_SSH_KEY`. The public key goes
+  in `~/.ssh/authorized_keys` of `deploy`, on one line that starts with
+  `command="bash /home/deploy/intermond/deploy/production/deploy.sh",restrict `.
