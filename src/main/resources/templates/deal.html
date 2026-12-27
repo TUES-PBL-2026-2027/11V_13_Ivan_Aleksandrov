@@ -22,6 +22,7 @@
       <p>Available: <span th:text="${deal.offer.details.availableOn ?: 'any date'}"></span></p>
       <p>Weight: <span th:text="${deal.offer.details.weightKg == null ? 'not given' : deal.offer.details.weightKg.stripTrailingZeros().toPlainString() + ' kg'}"></span></p>
       <p>Their price: <span th:text="${deal.offer.details.price == null ? 'no price' : deal.offer.details.price.stripTrailingZeros().toPlainString() + ' EUR'}"></span></p>
+      <p>Body type: <span th:text="${deal.offer.details.bodyType?.label() ?: 'Not known'}"></span></p>
       <p class="muted">Deal made by <span th:text="${deal.user.displayName}"></span></p>
     </div>
 
@@ -44,8 +45,17 @@
       The agreed price is too far from the target. A client-admin must approve it or reject it.</p>
 
     <th:block th:if="${deal.status.name() == 'OPEN' or deal.status.name() == 'PRICE_CHECK'}">
+    <div th:if="${clientAdmin}">
+      <p class="muted" th:if="${advice != null and advice.suggestion() != null}"
+         th:text="|Suggested: ${advice.suggestion().price().stripTrailingZeros().toPlainString()} EUR (${advice.suggestion().priceLow().stripTrailingZeros().toPlainString()} to ${advice.suggestion().priceHigh().stripTrailingZeros().toPlainString()}), from ${advice.suggestion().similarOffers()} similar offers.|"></p>
+      <p class="muted" th:if="${advice != null and advice.suggestion() != null and advice.suggestion().targetFor(deal.offer.details) != advice.suggestion().price()}">The offer itself is already better for us than that.</p>
+      <p class="muted" th:if="${advice != null and advice.note() != null}" th:text="${advice.note()}"></p>
+      <p class="muted" th:if="${advice == null or advice.suggestion() == null}">No suggestion: too few similar offers with a price, or an unknown town.</p>
+    </div>
+
     <form method="post" th:if="${clientAdmin}" th:action="@{/speditor/deal/{id}/target(id=${deal.id})}">
-      <label>Target price (EUR)<input name="price" type="number" step="0.01" min="0.01" required></label>
+      <label>Target price (EUR)<input name="price" type="number" step="0.01" min="0.01" required
+        th:value="${deal.targetPrice == null and advice != null and advice.suggestion() != null ? advice.suggestion().targetFor(deal.offer.details).stripTrailingZeros().toPlainString() : null}"></label>
       <button>Set target price</button>
     </form>
 

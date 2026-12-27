@@ -1,11 +1,13 @@
 package com.intermond.web;
 
+import com.intermond.domain.BodyType;
 import com.intermond.domain.Board;
 import com.intermond.domain.Deal;
 import com.intermond.domain.OfferDetails;
 import com.intermond.service.AssistantService;
 import com.intermond.service.DealService;
 import com.intermond.service.MatchService;
+import com.intermond.service.OfferScout;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -24,18 +26,21 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class SpeditorController {
 
-    private static final String NOT_AMONG_BEST =
-            "Saved, but it is not among the best offers for any free truck or open load.";
+    private static final String NOT_FITTING =
+            "Saved, but it does not fit any free truck or open load.";
+    private static final String SEARCHING = "Searching the boards and judging new offers. Reload in a minute.";
     private static final String CHECK_AD = "Check the fields. The company and the origin are needed, and numbers cannot be negative.";
 
     private final MatchService matches;
     private final DealService deals;
     private final AssistantService assistant;
+    private final OfferScout scout;
 
-    public SpeditorController(MatchService matches, DealService deals, AssistantService assistant) {
+    public SpeditorController(MatchService matches, DealService deals, AssistantService assistant, OfferScout scout) {
         this.matches = matches;
         this.deals = deals;
         this.assistant = assistant;
+        this.scout = scout;
     }
 
     @GetMapping("/speditor")
@@ -46,8 +51,9 @@ public class SpeditorController {
     }
 
     @PostMapping("/speditor/search")
-    public String search() {
-        matches.refresh();
+    public String search(RedirectAttributes flash) {
+        scout.start();
+        flash.addFlashAttribute("notice", SEARCHING);
         return "redirect:/speditor";
     }
 
@@ -56,6 +62,7 @@ public class SpeditorController {
             @RequestParam @NotBlank @Size(max = 10_000) String text, Model model) {
         model.addAttribute("offer", assistant.readAd(user.getName(), text));
         model.addAttribute("boards", Board.values());
+        model.addAttribute("bodyTypes", BodyType.values());
         return "offer_form";
     }
 
@@ -64,12 +71,14 @@ public class SpeditorController {
             RedirectAttributes flash) {
         if (result.hasErrors()) {
             model.addAttribute("boards", Board.values());
+            model.addAttribute("bodyTypes", BodyType.values());
             model.addAttribute("notice", CHECK_AD);
             return "offer_form";
         }
         if (!matches.addPasted(offer)) {
-            flash.addFlashAttribute("notice", NOT_AMONG_BEST);
+            flash.addFlashAttribute("notice", NOT_FITTING);
         }
+        scout.start();
         return "redirect:/speditor";
     }
 

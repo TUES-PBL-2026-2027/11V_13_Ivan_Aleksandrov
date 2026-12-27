@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import com.intermond.domain.Board;
 import com.intermond.domain.BoardOffer;
 import com.intermond.domain.BoardSearch;
+import com.intermond.domain.Find;
 import com.intermond.domain.Load;
 import com.intermond.domain.LoadDetails;
 import com.intermond.domain.LoadStatus;
@@ -23,6 +24,7 @@ import com.intermond.domain.Truck;
 import com.intermond.domain.TruckDetails;
 import com.intermond.domain.TruckStatus;
 import com.intermond.port.LoadBoard;
+import com.intermond.repository.FindRepository;
 import com.intermond.repository.LoadRepository;
 import com.intermond.repository.OfferRepository;
 import com.intermond.repository.TruckRepository;
@@ -42,8 +44,9 @@ class MatchServiceTest {
     private final OfferRepository offers = mock(OfferRepository.class);
     private final LoadRepository loads = mock(LoadRepository.class);
     private final TruckRepository trucks = mock(TruckRepository.class);
+    private final FindRepository finds = mock(FindRepository.class);
     private final LoadBoard board = mock(LoadBoard.class);
-    private final MatchService service = new MatchService(List.of(board), offers, loads, trucks);
+    private final MatchService service = new MatchService(List.of(board), offers, loads, trucks, finds);
 
     @Test
     void loadOffer_fitsATruckOnlyIfWeightDateAndCountryFit() {
@@ -132,7 +135,7 @@ class MatchServiceTest {
         when(offers.findByDetailsBoardAndExternalId(any(), any())).thenReturn(Optional.empty());
         when(offers.save(any())).thenAnswer(call -> call.getArgument(0));
 
-        new MatchService(List.of(broken, working), offers, loads, trucks).refresh();
+        new MatchService(List.of(broken, working), offers, loads, trucks, finds).refresh();
 
         verify(broken, atLeastOnce()).search(any());
         verify(working, atLeastOnce()).search(any());
@@ -219,6 +222,34 @@ class MatchServiceTest {
         assertThat(offer.isDismissed()).isTrue();
     }
 
+    @Test
+    void loadOffer_fromAnotherCountry_fitsOnlyWithin300Km() {
+        Truck truck = truck("Sofia, BG", DAY, 10_000);
+
+        assertThat(truckGets(truck, loadAt("Skopje, MK", null, null))).isTrue();
+        assertThat(truckGets(truck, loadAt("Berlin, DE", null, null))).isFalse();
+    }
+
+    @Test
+    void rejectedOffers_comeLast() {
+        Truck truck = truck("Sofia, BG", null, null);
+        Offer rejected = loadOffer("rejected", "Sofia, BG", null, null, 900);
+        Offer waiting = loadOffer("waiting", "Sofia, BG", null, null, 800);
+        Offer other = loadOffer("other", "Sofia, BG", null, null, 700);
+        ReflectionTestUtils.setField(truck, "id", 1);
+        ReflectionTestUtils.setField(rejected, "id", 1);
+        ReflectionTestUtils.setField(waiting, "id", 2);
+        ReflectionTestUtils.setField(other, "id", 3);
+        Find find = new Find(rejected, truck, null);
+        find.judge(false, "Too far away.");
+        when(trucks.findFree()).thenReturn(List.of(truck));
+        when(loads.findOpen()).thenReturn(List.of());
+        when(offers.findAvailable(any())).thenReturn(List.of(rejected, waiting, other));
+        when(finds.findCurrent(any())).thenReturn(List.of(find));
+
+        assertThat(offersFor(truck)).extracting(Offer::getExternalId).containsExactly("waiting", "other", "rejected");
+    }
+
     /** Whether the truck is among the matches for the offer, when nothing else is open. */
     private boolean truckGets(Truck truck, Offer offer) {
         when(trucks.findFree()).thenReturn(List.of(truck));
@@ -259,7 +290,7 @@ class MatchServiceTest {
             Integer weight, Integer price) {
         return new Offer(new BoardOffer(id, new OfferDetails(Board.OTHER, kind, "Acme", origin, destination, available,
                 weight == null ? null : BigDecimal.valueOf(weight), price == null ? null : BigDecimal.valueOf(price),
-                null, null, null)));
+                null, null, null, null)));
     }
 
     private static Offer loadOffer(String id, String origin, LocalDate available, Integer weight, Integer price) {
@@ -281,6 +312,6 @@ class MatchServiceTest {
 
     private static OfferDetails pasted(String origin, String destination, Integer weight) {
         return new OfferDetails(Board.OTHER, OfferKind.LOAD, "Acme", origin, destination, null,
-                weight == null ? null : BigDecimal.valueOf(weight), new BigDecimal("900"), null, null, null);
+                weight == null ? null : BigDecimal.valueOf(weight), new BigDecimal("900"), null, null, null, null);
     }
 }

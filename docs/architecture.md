@@ -8,8 +8,10 @@
    A to-do closes by itself once you answer.
 4. **Browse files.** New OneDrive files get a type and a short summary.
 5. **Find loads and trucks.** For each free truck the app looks for loads on the boards, and for each open load
-   it looks for trucks. OK on an offer shows the contact and drafts an email.
-6. **Keep prices under control.** An email with a price is sent only after a client-admin sets a target price. An
+   it looks for trucks. The AI marks the good offers and says why. OK on an offer shows the contact and drafts
+   an email.
+6. **Keep prices under control.** An email with a price is sent only after a client-admin sets a target price. The
+   app suggests one, calculated from similar offers. An
    agreed price too far from the target waits for a client-admin.
 7. **Edit loads and trucks** with a form, or in your own words that the AI turns into a filled-in form.
 8. **Browse Zeron reports** (sample data for now) and **ask the AI chat**.
@@ -47,10 +49,16 @@ secret and collects bursts for 7 seconds. `SyncCoordinator` starts a sync in the
 user. `MailSyncService` analyses only new or changed emails, and `TodoSyncService` updates the to-dos.
 
 The tables are created by [Flyway migrations](../src/main/resources/db/migration). The design is in
-[intermond-database.pdf](intermond-database.pdf), without the tables `loads`, `trucks`, `offers` and `deals`.
+[intermond-database.pdf](intermond-database.pdf), without the tables `loads`, `trucks`, `offers`,
+`deals` and `finds`.
 
-**How an offer becomes a deal:** `MatchService` asks every `LoadBoard` each 30 minutes, or on the button, and
-picks the best offers. `DealService` starts the deal, sends the email and applies the price rules. The rules
+**How the two agents work:** every 15 minutes, or on the button, `OfferScout` lets `MatchService` ask every
+`LoadBoard` and drop what does not fit by weight, date and distance. The AI judges only offers it has not seen, and
+the result is stored as a `Find`. `PriceAgent` then searches for offers similar to each good one, `PriceAdvisor`
+calculates a price from their price per km, and the AI explains it. `AiBudget` allows 200 AI requests a day. The
+rules and numbers are in the [plan](plans/offer-agents.md).
+
+**How an offer becomes a deal:** `DealService` starts the deal, sends the email and applies the price rules. The rules
 are plain methods of [Deal](../src/main/java/com/intermond/domain/Deal.java). `Prices` finds prices in an email
 by fixed rules, not with AI. It is a safety net: a bare number such as "1600 is fine" is not recognised.
 

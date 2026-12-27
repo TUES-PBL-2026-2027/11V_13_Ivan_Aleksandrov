@@ -3,6 +3,7 @@ package com.intermond.web;
 import com.intermond.port.MailNotSentException;
 import com.intermond.port.NotSignedInException;
 import com.intermond.service.DealService;
+import com.intermond.service.PriceAgent;
 import com.intermond.service.RefusedException;
 import com.intermond.service.TeamService;
 import jakarta.validation.constraints.Digits;
@@ -23,15 +24,19 @@ public class DealController {
 
     private final DealService deals;
     private final TeamService team;
+    private final PriceAgent prices;
 
-    public DealController(DealService deals, TeamService team) {
+    public DealController(DealService deals, TeamService team, PriceAgent prices) {
         this.deals = deals;
         this.team = team;
+        this.prices = prices;
     }
 
     @GetMapping("/speditor/deal/{id}")
     public String page(@PathVariable int id, Model model) {
-        model.addAttribute("deal", deals.find(id));
+        var deal = deals.find(id);
+        model.addAttribute("deal", deal);
+        model.addAttribute("advice", prices.forDeal(deal).orElse(null));
         model.addAttribute("tolerance", team.tolerance());
         return "deal";
     }

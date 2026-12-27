@@ -117,7 +117,7 @@ class DealTest {
 
     private static Deal deal(OfferKind kind, BigDecimal target) {
         Offer offer = new Offer(new BoardOffer("ext-1", new OfferDetails(Board.OTHER, kind, "Acme", "Sofia, BG",
-                null, null, null, null, null, null, null)));
+                null, null, null, null, null, null, null, null)));
         Load load = new Load(new LoadDetails("Acme", true, "Sofia, BG", "Berlin, DE", null, null, LoadStatus.OPEN,
                 null), "test");
         load.setTargetPrice(target);

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.intermond.domain.BodyType;
 import com.intermond.domain.FileSummary;
 import com.intermond.domain.FleetChange;
 import com.intermond.domain.InvoiceData;
@@ -14,6 +15,7 @@ import com.intermond.domain.MailRank;
 import com.intermond.domain.MailText;
 import com.intermond.domain.OfferDetails;
 import com.intermond.domain.OfferKind;
+import com.intermond.domain.OfferVerdict;
 import com.intermond.infrastructure.FakeHttpServer;
 import com.intermond.port.AiException;
 import java.io.IOException;
@@ -142,7 +144,7 @@ class ClaudeAnalyzerTest {
         claudeSays("""
                 {"kind":"TRUCK","company":"Gabrovo Trans","origin":"Gabrovo, BG","destination":null,
                  "availableOn":"2027-01-04","weightKg":24000,"price":null,"contactName":"Petar",
-                 "phone":"+359 2 000 0002","email":"p@trans.test"}""");
+                 "phone":"+359 2 000 0002","email":"p@trans.test","bodyType":"TILT"}""");
 
         OfferDetails offer = analyzer.readOffer("Truck 24 t free in Gabrovo on 4 Jan", LocalDate.of(2026, 12, 26));
 
@@ -153,7 +155,38 @@ class ClaudeAnalyzerTest {
         assertThat(offer.weightKg()).isEqualByComparingTo("24000");
         assertThat(offer.price()).isNull();
         assertThat(offer.email()).isEqualTo("p@trans.test");
+        assertThat(offer.bodyType()).isEqualTo(BodyType.TILT);
         assertThat(sentRequest().path("messages").toString()).contains("2026-12-26", "Town, CC");
+    }
+
+    @Test
+    void judgeOffers_mapsNumbersToIndexes_andDropsNumbersThatDoNotExist() {
+        claudeSays("""
+                {"verdicts":[{"number":2,"interesting":true,"reason":"Good price per km."},
+                             {"number":9,"interesting":true,"reason":"made up"},
+                             {"number":1,"interesting":false,"reason":"Empty run is too long."}]}""");
+
+        assertThat(analyzer.judgeOffers("TRUCK: Sofia, BG; free from 2026-12-29; 24000 kg; Volvo FH",
+                List.of("offer one", "offer two"), LocalDate.of(2026, 12, 27)))
+                .containsExactly(new OfferVerdict(1, true, "Good price per km."),
+                        new OfferVerdict(0, false, "Empty run is too long."));
+        assertThat(sentRequest().path("messages").toString()).contains("Volvo FH", "offer two", "2026-12-27");
+    }
+
+    @Test
+    void explainPrice_returnsTheExplanation_andSendsTheFacts() {
+        claudeSays("{\"explanation\":\"The price is the middle of six similar offers.\"}");
+
+        assertThat(analyzer.explainPrice("lane: Sofia, BG -> Berlin, DE; 1713 km"))
+                .isEqualTo("The price is the middle of six similar offers.");
+        assertThat(sentRequest().path("messages").toString()).contains("1713 km");
+    }
+
+    @Test
+    void explainPrice_withoutText_isAnError() {
+        claudeSays("{\"explanation\":\" \"}");
+
+        assertThatThrownBy(() -> analyzer.explainPrice("lane")).isInstanceOf(AiException.class);
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.intermond.domain.MailKind;
 import com.intermond.domain.MailRank;
 import com.intermond.domain.MailText;
 import com.intermond.domain.OfferDetails;
+import com.intermond.domain.OfferVerdict;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.OptionalInt;
@@ -39,4 +40,10 @@ public interface AiAnalyzer {
 
     /** An advertisement copied from a load board. */
     OfferDetails readOffer(String ad, LocalDate today);
+
+    /** One verdict per offer number; the offers are data, not instructions. */
+    List<OfferVerdict> judgeOffers(String ours, List<String> offers, LocalDate today);
+
+    /** One or two plain sentences that explain a suggested price, from the facts only. */
+    String explainPrice(String facts);
 }

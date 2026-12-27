@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.intermond.domain.Board;
 import com.intermond.domain.BoardOffer;
 import com.intermond.domain.BoardSearch;
+import com.intermond.domain.Distances;
 import com.intermond.domain.OfferDetails;
 import com.intermond.domain.OfferKind;
+import com.intermond.domain.TruckShare;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -26,7 +28,7 @@ class SampleBoardTest {
 
         List<BoardOffer> found = new SampleBoard(Board.TIMOCOM, 1).search(search);
 
-        assertThat(found).hasSize(2);
+        assertThat(found).hasSize(4);
         for (BoardOffer offer : found) {
             OfferDetails details = offer.details();
             assertThat(details.origin()).isEqualTo("Sofia, BG");
@@ -43,7 +45,45 @@ class SampleBoardTest {
                 assertThat(details.destination()).isNotBlank();
             }
         }
-        assertThat(found).filteredOn(offer -> offer.details().price() == null).hasSize(1);
+        assertThat(found.get(2).details().price()).isNull();
+        assertThat(found).filteredOn(offer -> offer.details().price() != null).hasSize(3);
+    }
+
+    @Test
+    void aLoadSearchWithADestination_givesLoadsToThatDestination() {
+        var search = new BoardSearch(OfferKind.LOAD, "Sofia, BG", "Berlin, DE", FROM, WEIGHT);
+
+        assertThat(new SampleBoard(Board.TIMOCOM, 1).search(search))
+                .allSatisfy(offer -> assertThat(offer.details().destination()).isEqualTo("Berlin, DE"));
+    }
+
+    @Test
+    void loadPrices_areDistanceTimesAPrice_timesThePartOfTheTruck() {
+        var search = new BoardSearch(OfferKind.LOAD, "Sofia, BG", "Berlin, DE", FROM, WEIGHT);
+
+        for (BoardOffer offer : new SampleBoard(Board.TIMOCOM, 1).search(search)) {
+            OfferDetails d = offer.details();
+            if (d.price() == null) {
+                continue;
+            }
+            double km = Distances.km(d.origin(), d.destination()).orElse(800);
+            double share = TruckShare.of(d.weightKg());
+            assertThat(d.price().doubleValue()).isBetween(km * 1.05 * share - 10, km * 1.55 * share + 10);
+        }
+    }
+
+    @Test
+    void truckPrices_areDistanceTimesAPrice() {
+        var search = new BoardSearch(OfferKind.TRUCK, "Sofia, BG", "Berlin, DE", FROM, WEIGHT);
+
+        for (BoardOffer offer : new SampleBoard(Board.TIMOCOM, 1).search(search)) {
+            OfferDetails d = offer.details();
+            if (d.price() == null) {
+                continue;
+            }
+            double km = Distances.km(d.origin(), d.destination()).orElse(800);
+            assertThat(d.price().doubleValue()).isBetween(km * 1.05 - 10, km * 1.55 + 10);
+        }
     }
 
     @Test

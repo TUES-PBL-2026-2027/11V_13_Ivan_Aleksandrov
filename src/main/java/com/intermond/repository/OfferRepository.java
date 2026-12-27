@@ -2,6 +2,7 @@ package com.intermond.repository;
 
 import com.intermond.domain.Board;
 import com.intermond.domain.Offer;
+import com.intermond.domain.OfferKind;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +23,12 @@ public interface OfferRepository extends Repository<Offer, Integer> {
                 and d.status <> com.intermond.domain.DealStatus.DROPPED)
             order by o.id""")
     List<Offer> findAvailable(LocalDate today);
+
+    /** With a price, not out of date since the given day. Dismissed offers count too. */
+    @Query("""
+            select o from Offer o where o.details.kind = :kind and o.details.price is not null
+            and (o.details.availableOn is null or o.details.availableOn >= :since)""")
+    List<Offer> findPriced(OfferKind kind, LocalDate since);
 
     Offer save(Offer offer);
 }

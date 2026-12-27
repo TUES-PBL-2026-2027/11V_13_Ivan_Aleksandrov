@@ -23,11 +23,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.intermond.TestcontainersConfiguration;
 import com.intermond.domain.Board;
 import com.intermond.domain.DealStatus;
+import com.intermond.domain.Find;
 import com.intermond.domain.FleetChange;
 import com.intermond.domain.LoadDetails;
 import com.intermond.domain.LoadStatus;
 import com.intermond.domain.OfferDetails;
 import com.intermond.domain.OfferKind;
+import com.intermond.domain.PriceSuggestion;
 import com.intermond.domain.Role;
 import com.intermond.domain.TruckDetails;
 import com.intermond.domain.TruckStatus;
@@ -36,11 +38,13 @@ import com.intermond.port.DriveClient;
 import com.intermond.port.MailClient;
 import com.intermond.port.MailNotSentException;
 import com.intermond.port.NotSignedInException;
+import com.intermond.repository.FindRepository;
 import com.intermond.repository.OfferRepository;
 import com.intermond.repository.UserRepository;
 import com.intermond.service.DealService;
 import com.intermond.service.FleetService;
 import com.intermond.service.MatchService;
+import com.intermond.service.OfferScout;
 import com.intermond.service.SyncCoordinator;
 import com.intermond.service.UserService;
 import java.math.BigDecimal;
@@ -76,11 +80,11 @@ class SpeditorFlowTest {
     /** A load offer from a board: we earn money, so the price must not drop far below our target. */
     private static final OfferDetails DANUBE_LOAD = new OfferDetails(Board.TRANS_EU, OfferKind.LOAD, DANUBE, "Ruse, BG",
             "Vienna, AT", null, new BigDecimal("10000"), new BigDecimal("1000"), "Hans Bauer", "+43 1 555 0100",
-            "hans@danube-trade.test");
+            "hans@danube-trade.test", null);
     /** A truck offer from a board: a carrier we pay, so the price must not rise far above our target. */
     private static final OfferDetails GABROVO_TRUCK = new OfferDetails(Board.TIMOCOM, OfferKind.TRUCK, GABROVO,
             "Gabrovo, BG", null, SOON, new BigDecimal("24000"), new BigDecimal("700"), "Petar",
-            "+359 2 000 0002", "p@trans.test");
+            "+359 2 000 0002", "p@trans.test", null);
 
     @Autowired
     private MockMvc web;
@@ -96,12 +100,16 @@ class SpeditorFlowTest {
     private MatchService matches;
     @Autowired
     private DealService deals;
+    @Autowired
+    private FindRepository finds;
     @MockitoBean
     private MailClient mailbox;
     @MockitoBean
     private DriveClient drive;
     @MockitoBean
     private AiAnalyzer analyzer;
+    @MockitoBean
+    private OfferScout scout;
     /** Its background thread could not see the data of this test's transaction. */
     @MockitoBean
     private SyncCoordinator syncs;
@@ -304,6 +312,22 @@ class SpeditorFlowTest {
 
         assertThat(offers.findAvailable(LocalDate.now())).anySatisfy(offer ->
                 assertThat(offer.getDetails().company()).isEqualTo(GABROVO));
+    }
+
+    @Test
+    void suggestedPrice_isShownToTheClientAdminOnly() throws Exception {
+        int deal = okWithTruck(pasteDanubeLoad());
+        var offer = deals.find(deal).getOffer();
+        Find find = new Find(offer, fleet.truck(truckId), null);
+        find.judge(true, "Good price per km.");
+        find.price(new PriceSuggestion(new BigDecimal("1480"), new BigDecimal("1350"), new BigDecimal("1600"), 6),
+                "Six similar offers paid about 1.2 EUR/km.", LocalDate.now());
+        finds.save(find);
+
+        web.perform(get("/speditor/deal/" + deal).with(user("oid-boss"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Suggested: 1480 EUR")));
+        web.perform(get("/speditor/deal/" + deal).with(user("oid-ivan"))).andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Suggested:"))));
     }
 
     @Test

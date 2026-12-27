@@ -15,6 +15,13 @@
         <option value="TRUCK" th:selected="${offer?.kind?.name() == 'TRUCK'}">Truck: a free truck for one of our loads</option>
       </select>
     </label>
+    <label>Body type
+      <select name="bodyType">
+        <option value="" th:selected="${offer?.bodyType == null}">Not known</option>
+        <option th:each="t : ${bodyTypes}" th:value="${t.name()}" th:text="${t.label()}"
+                th:selected="${offer?.bodyType?.name() == t.name()}"></option>
+      </select>
+    </label>
     <label>Company<input name="company" th:value="${offer?.company}" required></label>
     <label>Origin (Town, CC)<input name="origin" th:value="${offer?.origin}" required></label>
     <label>Destination (Town, CC)<input name="destination" th:value="${offer?.destination}"></label>

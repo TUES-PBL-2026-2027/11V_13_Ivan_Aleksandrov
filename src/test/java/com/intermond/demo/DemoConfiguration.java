@@ -9,7 +9,7 @@ import com.intermond.port.DriveClient;
 import com.intermond.port.MailClient;
 import com.intermond.service.CompanyService;
 import com.intermond.service.FleetService;
-import com.intermond.service.MatchService;
+import com.intermond.service.OfferScout;
 import com.intermond.service.SyncCoordinator;
 import com.intermond.service.UserService;
 import jakarta.servlet.Filter;
@@ -59,7 +59,7 @@ class DemoConfiguration {
 
     @Bean
     ApplicationRunner demoSignIn(UserService users, CompanyService companies, SyncCoordinator syncs,
-            FleetService fleet, MatchService matches) {
+            FleetService fleet, OfferScout scout) {
         return args -> {
             users.recordSignIn(OID, NAME);
             users.recordSignIn("demo-colleague", "Maria Petrova");
@@ -76,7 +76,7 @@ class DemoConfiguration {
                     LocalDate.now().plusDays(1), new BigDecimal("8000"), LoadStatus.OPEN, "Pallets"), NAME);
             fleet.loads().stream().filter(load -> Boolean.TRUE.equals(load.getDetails().contract()))
                     .forEach(load -> fleet.setTarget(OID, load.getId(), new BigDecimal("1400")));
-            matches.refresh();
+            scout.run();
         };
     }
 

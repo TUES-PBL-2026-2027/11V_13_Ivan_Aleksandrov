@@ -4,13 +4,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.intermond.TestcontainersConfiguration;
+import com.intermond.domain.Board;
+import com.intermond.domain.BoardOffer;
 import com.intermond.domain.Company;
 import com.intermond.domain.Email;
+import com.intermond.domain.Find;
+import com.intermond.domain.Load;
+import com.intermond.domain.LoadDetails;
+import com.intermond.domain.LoadStatus;
 import com.intermond.domain.MailKind;
+import com.intermond.domain.Offer;
+import com.intermond.domain.OfferDetails;
+import com.intermond.domain.OfferKind;
 import com.intermond.domain.PendingConfirmation;
 import com.intermond.domain.Route;
 import com.intermond.domain.Todo;
 import com.intermond.domain.TodoStatus;
+import com.intermond.domain.Truck;
+import com.intermond.domain.TruckDetails;
+import com.intermond.domain.TruckStatus;
 import com.intermond.domain.User;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -46,6 +58,8 @@ class RepositoryTest {
     private EmailRepository emails;
     @Autowired
     private PendingConfirmationRepository pending;
+    @Autowired
+    private FindRepository finds;
     @Autowired
     private PostgreSQLContainer postgres;
 
@@ -178,6 +192,36 @@ class RepositoryTest {
 
         assertThat(sql.queryForList("select role from users order by id", String.class))
                 .containsExactly("employee", "app_manager", "client_admin");
+    }
+
+    @Test
+    void finds_areLoadedByOfferAndTruckOrLoad_andJudgedAgainWhenDetached() {
+        Offer offer = db.persist(new Offer(new BoardOffer("ext-1", new OfferDetails(Board.OTHER, OfferKind.LOAD,
+                "Acme", "Sofia, BG", "Berlin, DE", null, null, new BigDecimal("900.00"), null, null, null, null))));
+        Truck truck = db.persist(new Truck(new TruckDetails("CB1234AB", "Van", "Sofia, BG", null, null,
+                TruckStatus.FREE, null), "test"));
+        Load load = db.persist(new Load(new LoadDetails("Acme", true, "Sofia, BG", "Berlin, DE", null, null,
+                LoadStatus.OPEN, null), "test"));
+        Find find = new Find(offer, truck, null);
+        find.judge(true, "Good price.");
+        finds.save(find);
+        Find forLoad = new Find(offer, null, load);
+        forLoad.judge(false, "Too far.");
+        finds.save(forLoad);
+        db.flush();
+        db.clear();
+
+        Find loaded = finds.findByOfferIdAndTruckId(offer.getId(), truck.getId()).orElseThrow();
+        assertThat(loaded.isCurrent()).isTrue();
+        assertThat(finds.findByOfferIdAndLoadId(offer.getId(), load.getId())).isPresent();
+
+        db.getEntityManager().detach(loaded);
+        loaded.judge(false, "Too far.");
+        finds.save(loaded);
+        db.flush();
+        db.clear();
+
+        assertThat(finds.findByOfferIdAndTruckId(offer.getId(), truck.getId()).orElseThrow().isInteresting()).isFalse();
     }
 
     private Email email(String id, User user, OffsetDateTime receivedAt) {

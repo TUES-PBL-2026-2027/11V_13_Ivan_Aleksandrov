@@ -35,9 +35,13 @@
           th:text="|Load ${match.load.details.origin} to ${match.load.details.destination}, ${match.load.details.client}|"></h3>
     </div>
     <p class="row muted" th:if="${match.offers.isEmpty()}">No offers yet.</p>
-    <div class="row" th:each="offer : ${match.offers}">
+    <div class="row" th:each="offer : ${match.offers}" th:with="verdict=${match.finds.get(offer.id)}">
+      <p th:if="${verdict != null and verdict.interesting}"><span class="tag">Good offer</span>
+        <span th:text="${verdict.reason}"></span></p>
+      <p class="muted" th:if="${verdict != null and !verdict.interesting}" th:text="${verdict.reason}"></p>
       <p><strong th:text="${offer.details.company}"></strong>
-        <span class="tag" th:text="${offer.details.board?.label() ?: 'Other'}"></span></p>
+        <span class="tag" th:text="${offer.details.board?.label() ?: 'Other'}"></span>
+        <span class="tag" th:if="${offer.details.bodyType != null}" th:text="${offer.details.bodyType.label()}"></span></p>
       <p th:text="|${offer.details.origin} to ${offer.details.destination ?: 'anywhere'}|"></p>
       <p>
         <span th:text="${offer.details.availableOn ?: 'any date'}"></span> ·

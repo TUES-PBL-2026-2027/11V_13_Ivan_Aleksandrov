@@ -1,6 +1,7 @@
 package com.intermond.demo;
 
 import com.intermond.domain.Board;
+import com.intermond.domain.BodyType;
 import com.intermond.domain.FileSummary;
 import com.intermond.domain.FleetChange;
 import com.intermond.domain.InvoiceData;
@@ -11,6 +12,7 @@ import com.intermond.domain.MailRank;
 import com.intermond.domain.MailText;
 import com.intermond.domain.OfferDetails;
 import com.intermond.domain.OfferKind;
+import com.intermond.domain.OfferVerdict;
 import com.intermond.domain.TruckDetails;
 import com.intermond.domain.TruckStatus;
 import com.intermond.port.AiAnalyzer;
@@ -19,10 +21,14 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
 /** Answers by keyword, a little slowly like the real model. Asking the chat to "fail" shows the error. */
 class DemoAnalyzer implements AiAnalyzer {
+
+    private static final Pattern PER_KM = Pattern.compile("([0-9.]+) EUR/km");
 
     @Override
     public MailKind classify(MailText mail, MailContext context) {
@@ -88,7 +94,26 @@ class DemoAnalyzer implements AiAnalyzer {
         think(200);
         return new OfferDetails(Board.SPEDITOR_NET, OfferKind.LOAD, "Demo Client OOD", "Plovdiv, BG", "Hamburg, DE",
                 today.plusDays(2), new BigDecimal("12000.00"), new BigDecimal("1450.00"), "Demo contact",
-                "+359 2 000 0002", "contact2@example.com");
+                "+359 2 000 0002", "contact2@example.com", BodyType.TILT);
+    }
+
+    /** Good when the price per km on the offer line is 1.2 EUR or more. */
+    @Override
+    public List<OfferVerdict> judgeOffers(String ours, List<String> offers, LocalDate today) {
+        think(200);
+        return IntStream.range(0, offers.size()).mapToObj(i -> {
+            Matcher price = PER_KM.matcher(offers.get(i));
+            boolean found = price.find();
+            // For our load we pay the truck, so there a low price is good.
+            boolean good = found && Double.parseDouble(price.group(1)) >= 1.2 != ours.startsWith("LOAD");
+            return new OfferVerdict(i, good, good ? "Good price per km for this lane." : "The price per km is not good enough.");
+        }).toList();
+    }
+
+    @Override
+    public String explainPrice(String facts) {
+        think(200);
+        return "The suggestion is the middle of similar offers on the boards, scaled to this distance and load.";
     }
 
     private static void think(long millis) {
