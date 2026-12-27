@@ -18,7 +18,7 @@
   </div>
 </header>
 <p class="muted"><span th:text="|Hello, ${userName}|"></span> · Our company: <span th:text="${ourCompany} ?: 'not set'"></span>
-  <button type="button" class="quiet" aria-label="Change company name" onclick="document.getElementById('company-dialog').showModal()">Change</button></p>
+  <button type="button" class="quiet" aria-label="Change company name" data-dialog="company-dialog">Change</button></p>
 
 <p class="card" role="alert" th:if="${syncFailed}">The last sync failed. Try again, or sign out and in again.</p>
 <p class="card" role="alert" th:if="${notice}" th:text="${notice}"></p>
@@ -37,7 +37,7 @@
   <button type="button" class="close" data-close aria-label="Close">&#10005;</button>
   <div id="dialog-body"></div>
 </dialog>
-<dialog id="company-dialog" aria-label="Our company name">
+<dialog id="company-dialog" th:attr="data-now=${ourCompany == null ? 'yes' : null}" aria-label="Our company name">
   <button type="button" class="close" data-close aria-label="Close">&#10005;</button>
   <form method="post" th:action="@{/settings/company}">
     <h2>Our company name</h2>
@@ -45,6 +45,5 @@
     <button class="primary">Save</button>
   </form>
 </dialog>
-<script th:unless="${ourCompany}">document.getElementById('company-dialog').showModal()</script>
 </th:block>
 </html>

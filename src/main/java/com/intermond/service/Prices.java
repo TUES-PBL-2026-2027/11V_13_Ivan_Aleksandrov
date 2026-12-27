@@ -1,6 +1,7 @@
 package com.intermond.service;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -33,7 +34,7 @@ final class Prices {
     }
 
     static List<BigDecimal> in(String original) {
-        String text = NOT_MONEY.matcher(original.replaceAll("[\\u00A0\\u202F]", " ")).replaceAll("");
+        String text = NOT_MONEY.matcher(plain(original)).replaceAll("");
         if (OTHER_CURRENCY.matcher(text).find()) {
             throw new RefusedException("Write prices in EUR.");
         }
@@ -49,6 +50,11 @@ final class Prices {
             throw new RefusedException(WRITE_AS_NUMBER);
         }
         return prices;
+    }
+
+    /** Without invisible characters and special forms of letters, digits and spaces, which could hide a price. */
+    private static String plain(String text) {
+        return Normalizer.normalize(text, Normalizer.Form.NFKC).replaceAll("\\p{Cf}", "");
     }
 
     /** The last separator is the decimal one unless exactly three digits follow it, which groups thousands. */

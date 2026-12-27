@@ -17,12 +17,15 @@ public class TodoService {
     private final MailClient mailbox;
     private final AiAnalyzer analyzer;
     private final CompanyService companies;
+    private final ChatService chat;
 
-    public TodoService(TodoRepository todos, MailClient mailbox, AiAnalyzer analyzer, CompanyService companies) {
+    public TodoService(TodoRepository todos, MailClient mailbox, AiAnalyzer analyzer, CompanyService companies,
+            ChatService chat) {
         this.todos = todos;
         this.mailbox = mailbox;
         this.analyzer = analyzer;
         this.companies = companies;
+        this.chat = chat;
     }
 
     /** Most urgent first. */
@@ -38,6 +41,7 @@ public class TodoService {
     /** Only a suggestion: replies are sent by the user, from Outlook. */
     public String draftReply(String entraOid, int todoId) {
         String emailId = find(entraOid, todoId).getEmail().getId();
+        chat.limit(entraOid);
         return analyzer.draftReply(mailbox.message(entraOid, emailId).text(), companies.ourCompany().orElse(null));
     }
 

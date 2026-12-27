@@ -57,3 +57,4 @@ This runs the tests (Docker must be running) and builds the jar in `target/`.
 - [Architecture and design patterns](docs/architecture.md)
 - [Development: tests, debugging, troubleshooting](docs/development.md)
 - [Deployment: Kubernetes, CI/CD, production](docs/deployment.md)
+- [Security: what protects the app, and the attack tests](docs/security.md)

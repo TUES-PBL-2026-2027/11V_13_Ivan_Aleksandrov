@@ -8,7 +8,6 @@ Staging and production on Hetzner as two separate servers (phase 14 in plan.txt)
 ArchUnit test in CI that enforces the layers
 Spring Session JDBC so a pod restart doesn't send signed-in users back through Microsoft sign-in
 Retry Microsoft Graph calls on 429/503 using the Retry-After header
-Tell the model that email and file text is data, not instructions (prompt injection)
 Hide emails from the inbox list after they are deleted or moved in Outlook
 Summarise a OneDrive file again after its content changes (now only the first version is read)
 Watch again by itself when the Cloudflare tunnel restarts with a new address (now at the next sign-in)
@@ -30,3 +29,7 @@ Prices in other currencies than EUR
 Delete a load or truck (now only its status can change)
 Copy the production backups off the server, and tell someone when a daily backup fails
 Drop the unused column users.manager once going back to a version before V6 is no longer needed
+Encrypt the Microsoft tokens in the database (now plain text, also in the backups)
+Pin the GitHub Actions to commit SHAs, and scan libraries and the image in the pipeline
+Production server: turn off SSH sign-in with a password
+Let only a client-admin change our company name

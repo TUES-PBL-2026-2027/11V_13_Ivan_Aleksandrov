@@ -17,6 +17,9 @@ public class ChatService {
 
     static final int MESSAGES_PER_HOUR = 20;
 
+    private static final String TOO_MANY = "You can send " + MESSAGES_PER_HOUR
+            + " messages per hour. Please try again later.";
+
     private final AiAnalyzer analyzer;
     private final Clock clock;
     private final Map<String, Deque<Instant>> recent = new ConcurrentHashMap<>();
@@ -33,12 +36,19 @@ public class ChatService {
 
     public String ask(String entraOid, String prompt) {
         if (!mayAsk(entraOid)) {
-            return "You can send " + MESSAGES_PER_HOUR + " messages per hour. Please try again later.";
+            return TOO_MANY;
         }
         return analyzer.chat(prompt);
     }
 
-    boolean mayAsk(String entraOid) {
+    /** For the other pages where a user asks the model. */
+    void limit(String entraOid) {
+        if (!mayAsk(entraOid)) {
+            throw new RefusedException(TOO_MANY);
+        }
+    }
+
+    private boolean mayAsk(String entraOid) {
         Instant now = clock.instant();
         Deque<Instant> sent = recent.computeIfAbsent(entraOid, oid -> new ArrayDeque<>());
         synchronized (sent) {

@@ -1,3 +1,7 @@
 {$DOMAIN} {
+    # Bigger than any form or notification of the app.
+    request_body {
+        max_size 1MB
+    }
     reverse_proxy web:8080
 }

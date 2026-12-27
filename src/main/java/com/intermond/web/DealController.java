@@ -8,6 +8,7 @@ import com.intermond.service.RefusedException;
 import com.intermond.service.TeamService;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
@@ -42,8 +43,8 @@ public class DealController {
     }
 
     @PostMapping("/speditor/deal/{id}/send")
-    public String send(@AuthenticationPrincipal OidcUser user, @PathVariable int id, @RequestParam String text,
-            RedirectAttributes flash) {
+    public String send(@AuthenticationPrincipal OidcUser user, @PathVariable int id,
+            @RequestParam @Size(max = 10_000) String text, RedirectAttributes flash) {
         String problem = attempt(() -> deals.send(user.getName(), id, text));
         if (problem == null) {
             flash.addFlashAttribute("notice", "Email sent.");

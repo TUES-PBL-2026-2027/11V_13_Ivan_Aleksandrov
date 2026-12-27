@@ -17,6 +17,12 @@ spec:
       labels:
         app: web
     spec:
+      automountServiceAccountToken: false   # the app never talks to the cluster
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+        - name: tmp
+          emptyDir: {}
       initContainers:
         # Start the app only once the database accepts connections, instead of crash-looping.
         - name: wait-for-postgres
@@ -25,10 +31,18 @@ spec:
           securityContext:
             runAsNonRoot: true
             runAsUser: 999
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
       containers:
         - name: web
           securityContext:
             runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
           image: intermond   # replaced by the image name and tag in kustomization.yaml
           imagePullPolicy: IfNotPresent   # tags are commit SHAs, so a cached image is never stale
           ports:

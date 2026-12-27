@@ -26,6 +26,8 @@ document.addEventListener('click', async (e) => {
     if (!dlg.open) dlg.showModal();
     return load(dlgBody, open.dataset.open);
   }
+  const dialog = e.target.closest('[data-dialog]');
+  if (dialog) return document.getElementById(dialog.dataset.dialog).showModal();
   if (e.target.closest('[data-close]')) return e.target.closest('dialog').close();
   if (e.target.closest('#chat-toggle, #chat .close')) return toggleChat();
   const leaf = e.target.closest('.leaf');
@@ -37,6 +39,8 @@ document.addEventListener('click', async (e) => {
     view.scrollIntoView({ block: 'nearest' });
   }
 });
+
+document.querySelector('dialog[data-now]')?.showModal();
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && chat?.classList.contains('open') && !document.querySelector('dialog[open]')) toggleChat();

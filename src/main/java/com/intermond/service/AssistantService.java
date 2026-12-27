@@ -32,7 +32,7 @@ public class AssistantService {
 
     /** Fields the AI left empty are taken from the saved entry, so a sentence can change only a few fields. */
     public FleetChange readFleetChange(String entraOid, String text) {
-        limit(entraOid);
+        chat.limit(entraOid);
         FleetChange change;
         try {
             change = analyzer.readFleetChange(text, fleetLines(), LocalDate.now());
@@ -49,18 +49,11 @@ public class AssistantService {
     }
 
     public OfferDetails readAd(String entraOid, String ad) {
-        limit(entraOid);
+        chat.limit(entraOid);
         try {
             return analyzer.readOffer(ad, LocalDate.now());
         } catch (AiException e) {
             throw new RefusedException(UNREADABLE);
-        }
-    }
-
-    private void limit(String entraOid) {
-        if (!chat.mayAsk(entraOid)) {
-            throw new RefusedException("You can send " + ChatService.MESSAGES_PER_HOUR
-                    + " messages per hour. Please try again later.");
         }
     }
 

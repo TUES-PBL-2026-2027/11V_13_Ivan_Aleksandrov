@@ -5,6 +5,10 @@ on:
     branches: [main, java-rewrite]
   pull_request:
 
+# The jobs only read the code.
+permissions:
+  contents: read
+
 env:
   IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/intermond
 

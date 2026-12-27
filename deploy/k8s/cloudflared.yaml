@@ -14,6 +14,7 @@ spec:
       labels:
         app: cloudflared
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: cloudflared
           image: cloudflare/cloudflared:2026.12.2
@@ -22,6 +23,8 @@ spec:
             - containerPort: 2000
           securityContext:
             runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
           readinessProbe:
             httpGet: {path: /ready, port: 2000}
           livenessProbe:   # 5 minutes, as a restart changes the public address
