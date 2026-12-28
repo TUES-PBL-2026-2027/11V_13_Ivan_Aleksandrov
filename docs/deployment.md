@@ -131,6 +131,8 @@ The data stays. The site stays off after a restart of the server too, until you 
 no backups, and a push to `main` is not deployed: the job `production` fails. Turn the site on and re-run the job.
 Hetzner still charges for the server.
 
+Turn it on before you merge to `main`: a deploy first makes a backup, which needs the running database.
+
 ### Backups
 
 The service `backup` saves the database in `~/backups` on the server every day, and before each deploy. If the
